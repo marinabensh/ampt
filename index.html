@@ -1,0 +1,1786 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" class="h-full bg-slate-50">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AMPT – התאמת מטופלות למחקרים קליניים בסרטן השד</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            clinical: {
+              50: '#f0f7ff',
+              100: '#e0effe',
+              200: '#bce1fe',
+              600: '#1d81f1',
+              700: '#1066cb',
+              800: '#1254a2',
+              900: '#144682',
+            },
+            tealbrand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              600: '#059669',
+              800: '#065f46',
+            },
+            coralbrand: {
+              50: '#fff5f5',
+              100: '#fee2e2',
+              600: '#dc2626',
+              800: '#991b1b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Assistant', 'Segoe UI', system-ui, sans-serif;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1;
+      border-radius: 20px;
+    }
+  </style>
+</head>
+<body class="h-full flex flex-col text-slate-800 antialiased relative pb-16 md:pb-0">
+
+  <header class="bg-slate-900 text-white shrink-0 border-b border-slate-800 shadow-lg px-4 lg:px-8 h-16 flex items-center justify-between sticky top-0 z-40">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 bg-clinical-600 rounded-xl flex items-center justify-center shadow-md shadow-clinical-600/30">
+        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m5.231 13.481L15 17.25m-4.5-1.5l1.13-1.13A3.375 3.375 0 0115 12h-.008M12 15h.008v.008H12V15zm0 2.25h.008v.008H12v-.008zM9.75 15h.008v.008H9.75V15zm0 2.25h.008v.008H9.75v-.008zM7.5 15h.008v.008H7.5V15zm0 2.25h.008v.008H7.5v-.008zm6.75-4.5h.008v.008h-.008v-.008zm0 2.25h.008v.008h-.008v-.008zm2.25-4.5h.008v.008H16.5V10.5zm0 2.25h.008v.008H16.5v-.008z" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-lg font-bold tracking-tight text-white">AMPT</h1>
+          <span class="bg-clinical-700 text-clinical-100 text-[10px] font-semibold px-1.5 py-0.5 rounded uppercase">v2.2</span>
+        </div>
+        <p class="text-xs text-slate-400">התאמה אוטומטית של מטופלות למחקרים קליניים · מרכז הסרטן, שיבא</p>
+      </div>
+    </div>
+    <div class="hidden md:flex items-center gap-4 text-left text-xs text-slate-400">
+      <div>
+        <div class="font-medium text-white">מאגר GBSG2 (N=686)</div>
+        <div>עדכון אחרון: יוני 2026</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="flex-1 flex flex-col md:flex-row overflow-hidden">
+    
+    <aside class="w-full md:w-96 bg-white border-l border-slate-200 shadow-sm flex flex-col shrink-0 overflow-hidden">
+      
+      <div class="p-4 border-b border-slate-100 bg-slate-50/50 space-y-4 shrink-0">
+        <div class="relative">
+          <input type="text" id="searchInput" oninput="filterStudies()" placeholder="חיפוש מחקר, NCT, תרופה, קריטריון..." 
+                 class="w-full bg-white border border-slate-300 rounded-xl pr-10 pl-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-clinical-600 focus:border-clinical-600 placeholder-slate-400 text-slate-800 transition duration-150">
+          <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+            <svg class="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">סוג סרטן ותכונות</label>
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="typeChips">
+            <button data-val="ER+" onclick="toggleChip(this, 'type')" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">ER+ / HR+</button>
+            <button data-val="TNBC" onclick="toggleChip(this, 'type')" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">Triple Neg</button>
+            <button data-val="מוקדם" onclick="toggleChip(this, 'type')" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">מוקדם</button>
+            <button data-val="גרורתי" onclick="toggleChip(this, 'type')" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">גרורתי</button>
+            <button data-val="BRCA" onclick="toggleChip(this, 'type')" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">BRCA / PALB2</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">מרכז רפואי משתתף</label>
+          </div>
+          <div class="flex flex-wrap gap-1" id="centerChips">
+            <button data-val="שיבא" onclick="toggleChip(this, 'center')" class="px-2 py-0.5 rounded-md text-[11px] font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">שיבא</button>
+            <button data-val="איכילוב" onclick="toggleChip(this, 'center')" class="px-2 py-0.5 rounded-md text-[11px] font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">איכילוב</button>
+            <button data-val="הדסה" onclick="toggleChip(this, 'center')" class="px-2 py-0.5 rounded-md text-[11px] font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">הדסה</button>
+            <button data-val="רמב" onclick="toggleChip(this, 'center')" class="px-2 py-0.5 rounded-md text-[11px] font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">רמב"ם</button>
+            <button data-val="בילינסון" onclick="toggleChip(this, 'center')" class="px-2 py-0.5 rounded-md text-[11px] font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">בילינסון</button>
+            <button data-val="שערי" onclick="toggleChip(this, 'center')" class="px-2 py-0.5 rounded-md text-[11px] font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">שערי צדק</button>
+            <button data-val="אסותא" onclick="toggleChip(this, 'center')" class="px-2 py-0.5 rounded-md text-[11px] font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">אסותא</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="clearFilters()" class="py-2 px-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl flex items-center justify-center gap-1.5 transition">
+            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+            <span>איפוס סינון</span>
+          </button>
+          <button onclick="openCriteriaModal()" class="py-2 px-1.5 text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-xl flex items-center justify-center gap-1.5 transition">
+            <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" /></svg>
+            <span>ניהול משקלים</span>
+          </button>
+          <button onclick="exportToPDF()" class="py-2 px-1.5 text-xs font-semibold bg-clinical-50 hover:bg-clinical-100 text-clinical-800 rounded-xl flex items-center justify-center gap-1.5 transition">
+            <svg class="w-4 h-4 text-clinical-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+            <span>ייצוא דוח</span>
+          </button>
+          <button onclick="openActiveStudiesModal()" class="py-2 px-1.5 text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 rounded-xl flex items-center justify-center gap-1.5 transition border border-amber-200">
+            <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+            <span>ניהול מחקרים</span>
+          </button>
+          
+          <button onclick="openNewPatientModal()" class="py-2.5 px-1.5 text-xs font-bold bg-blue-50 hover:bg-blue-100 text-blue-900 rounded-xl flex items-center justify-center gap-1.5 transition border border-blue-200 col-span-2 shadow-sm">
+            <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7.5v9m-4.5-4.5h9M3 20a6 6 0 0112 0v1H3v-1zM12 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+            <span>הוספת מטופלת חדשה למאגר</span>
+          </button>
+        </div>
+
+        <div id="countLine" class="text-xs text-slate-500 font-medium text-center">טוען מחקרים...</div>
+      </div>
+
+      <div id="studyList" class="flex-1 overflow-y-auto divide-y divide-slate-100 custom-scrollbar"></div>
+    </aside>
+
+    <main id="mainPanel" class="flex-1 overflow-y-auto p-4 lg:p-6 space-y-6 custom-scrollbar">
+      <div id="emptyState" class="h-full flex flex-col items-center justify-center text-center p-8">
+        <div class="w-20 h-20 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mb-4">
+          <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+          </svg>
+        </div>
+        <h3 class="text-lg font-bold text-slate-700">בחר מחקר קליני מרשימת המחקרים</h3>
+        <p class="text-sm text-slate-500 max-w-sm mt-2">המערכת תסרוק אוטומטית את המטופלות ותתאים אותן ברמת דיוק גבוהה בהתבסס על שקלול חוקי הכללה.</p>
+      </div>
+
+      <div id="workspace" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+          <div class="p-6 lg:p-8 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
+            <div class="space-y-4 max-w-3xl">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="workspaceStudyBadge" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-clinical-100 text-clinical-800"></span>
+                <span id="workspaceNCT" class="font-mono text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded"></span>
+                <a id="workspaceCTLink" href="#" target="_blank" class="text-xs text-clinical-600 hover:underline flex items-center gap-0.5">
+                  ClinicalTrials.gov ↗
+                </a>
+              </div>
+              <h2 id="workspaceTitle" class="text-xl lg:text-2xl font-extrabold text-slate-900 tracking-tight leading-tight"></h2>
+              <p id="workspaceIndication" class="text-sm lg:text-base text-slate-600 font-medium leading-relaxed bg-slate-50 p-4 border-r-4 border-clinical-600 rounded-l-xl"></p>
+            </div>
+            
+            <div class="flex items-center gap-4 p-4 bg-slate-50 rounded-xl shrink-0">
+              <div class="relative w-16 h-16">
+                <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                  <path class="text-slate-200" stroke-width="3" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                  <path id="donutGreenArc" class="text-emerald-500" stroke-width="3" stroke-dasharray="0, 100" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                </svg>
+                <div class="absolute inset-0 flex items-center justify-center text-xs font-bold text-emerald-700" id="greenPctText">0%</div>
+              </div>
+              <div>
+                <div class="text-xs font-bold text-slate-500">שיעור התאמה מלאה</div>
+                <div class="text-lg font-extrabold text-slate-800" id="greenCountText">0 מטופלות</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 border-t border-slate-200 divide-y md:divide-y-0 md:divide-x md:divide-x-reverse">
+            <div class="p-6 space-y-4">
+              <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                קריטריוני הכללה עיקריים
+              </h4>
+              <ul id="workspaceCriteriaList" class="space-y-2 text-sm text-slate-700 leading-normal"></ul>
+            </div>
+
+            <div class="p-6 space-y-4">
+              <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
+                מרכזים ושיקולים לוגיסטיים
+              </h4>
+              <div class="space-y-4">
+                <div>
+                  <div class="text-xs text-slate-500 font-medium mb-1.5">מרכזים פעילים:</div>
+                  <div id="workspaceCentersList" class="flex flex-wrap gap-1.5"></div>
+                </div>
+                <div>
+                  <div class="text-xs text-slate-500 font-medium mb-1.5">פקטורים לוגיסטיים במחקר:</div>
+                  <div id="workspaceLogisticsList" class="flex flex-wrap gap-1.5"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+          <div class="p-4 lg:p-6 bg-slate-50/50 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h3 class="font-bold text-slate-800 text-base">תוצאות התאמה ממאגר המטופלות</h3>
+              <p class="text-xs text-slate-500">התפלגות התאמה של המטופלות למחקר הנבחר. סמן שתי מטופלות להשוואה הדדית.</p>
+            </div>
+            
+            <div class="flex items-center flex-wrap gap-2">
+              <button onclick="setPatFilter('green')" id="patFilterGreen" class="px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-2 border bg-white shadow-sm transition">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                <span>התאמה מלאה</span>
+                <span id="countGreenBadge" class="bg-emerald-100 text-emerald-800 text-[10px] px-1.5 py-0.5 rounded-full">0</span>
+              </button>
+              <button onclick="setPatFilter('yellow')" id="patFilterYellow" class="px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-2 border bg-white shadow-sm transition">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                <span>חלקית</span>
+                <span id="countYellowBadge" class="bg-amber-100 text-amber-800 text-[10px] px-1.5 py-0.5 rounded-full">0</span>
+              </button>
+              <button onclick="setPatFilter('red')" id="patFilterRed" class="px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-2 border bg-white shadow-sm transition">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                <span>חוסר התאמה</span>
+                <span id="countRedBadge" class="bg-rose-100 text-rose-800 text-[10px] px-1.5 py-0.5 rounded-full">0</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-right border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-200 text-[10px]">
+                  <th class="p-3 w-10 text-center">השוואה</th>
+                  <th class="p-3">סטטוס התאמה</th>
+                  <th class="p-3">מזהה מטופלת</th>
+                  <th class="p-3">גיל</th>
+                  <th class="p-3">ER / PR סטטוס</th>
+                  <th class="p-3">גיל המעבר</th>
+                  <th class="p-3">קשריות חיוביות</th>
+                  <th class="p-3">דרגת גידול</th>
+                  <th class="p-3">גודל גידול</th>
+                  <th class="p-3">מרחק (ק"מ)</th>
+                  <th class="p-3">ציון קליני</th>
+                  <th class="p-3">ציון לוגיסטי</th>
+                  <th class="p-3 text-left">ניתוח מקרה</th>
+                </tr>
+              </thead>
+              <tbody id="patientTableBody" class="divide-y divide-slate-100 text-slate-700"></tbody>
+            </table>
+          </div>
+
+          <div id="patientTableEmpty" class="hidden p-8 text-center text-slate-500 text-sm">אין מטופלות התואמות לסינון זה במאגר.</div>
+
+          <div id="pagination" class="p-4 border-t border-slate-200 bg-slate-50/50 flex items-center justify-between">
+            <button onclick="changePage(-1)" id="btnPrevPage" class="px-3 py-1 bg-white border border-slate-200 hover:bg-slate-100 rounded-lg text-slate-600 disabled:opacity-40 disabled:hover:bg-white text-xs font-medium transition">&larr; קודם</button>
+            <span id="pageText" class="text-xs text-slate-500 font-medium">עמוד 1 מתוך 1</span>
+            <button onclick="changePage(1)" id="btnNextPage" class="px-3 py-1 bg-white border border-slate-200 hover:bg-slate-100 rounded-lg text-slate-600 disabled:opacity-40 disabled:hover:bg-white text-xs font-medium transition">הבא &rarr;</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="floatingCompareBar" class="fixed bottom-0 inset-x-0 bg-slate-900 border-t border-slate-800 text-white py-3.5 px-4 md:px-8 z-40 hidden shadow-2xl flex items-center justify-between transition-all duration-200">
+    <div class="flex items-center gap-3">
+      <div class="bg-clinical-600 p-2 rounded-lg">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 002 2h2a2 2 0 002-2z" /></svg>
+      </div>
+      <div>
+        <span class="font-bold text-sm block" id="compareBarTitle">נבחרו מטופלות להשוואה</span>
+        <span class="text-xs text-slate-400 block" id="compareBarSub">בחר מטופלת נוספת להשוואה ראש בראש</span>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="clearCompareSelections()" class="px-4 py-2 hover:bg-slate-800 text-slate-300 rounded-xl text-xs font-semibold transition">בטל בחירה</button>
+      <button onclick="openCompareModal()" id="btnExecuteCompare" class="px-5 py-2 bg-clinical-600 hover:bg-clinical-700 disabled:bg-slate-800 disabled:text-slate-500 text-white font-bold rounded-xl text-xs transition shadow-md shadow-clinical-600/10" disabled>השווה כעת</button>
+    </div>
+  </div>
+
+  <div id="newPatientOverlay" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="bg-slate-900 text-white p-5 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-lg font-bold">הוספת מטופלת חדשה למאגר</h3>
+          <p class="text-xs text-slate-400 mt-1">הזנה ידנית של פרמטרים קליניים ולוגיסטיים לצורך הצלבה מול מחקרים</p>
+        </div>
+        <button onclick="closeNewPatientModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white text-lg transition">&times;</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-6 bg-slate-50 custom-scrollbar">
+        <form id="newPatientForm" onsubmit="handleCreatePatient(event)" class="space-y-4 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm text-right">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">מזהה מטופלת במערכת <span class="text-red-500">*</span></label>
+              <input type="text" id="newPatId" required placeholder="לדוגמה: GBSG2-0687" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-clinical-600 focus:bg-white text-slate-800 font-mono text-left">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">גיל (שנים) <span class="text-red-500">*</span></label>
+              <input type="number" id="newPatAge" required min="1" max="120" placeholder="לדוגמה: 54" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-clinical-600 focus:bg-white text-slate-800">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">סטטוס קולטני אסטרוגן (ER) <span class="text-red-500">*</span></label>
+              <select id="newPatEr" required class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-clinical-600 focus:bg-white text-slate-800">
+                <option value="ER+">ER+ (חיובי)</option>
+                <option value="ER-">ER- (שלילי)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">סטטוס קולטני פרוגסטרון (PR) <span class="text-red-500">*</span></label>
+              <select id="newPatPr" required class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-clinical-600 focus:bg-white text-slate-800">
+                <option value="PR+">PR+ (חיובי)</option>
+                <option value="PR-">PR- (שלילי)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">סטטוס גיל המעבר <span class="text-red-500">*</span></label>
+              <select id="newPatMenopause" required class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-clinical-600 focus:bg-white text-slate-800">
+                <option value="לאחר גיל המעבר">לאחר גיל המעבר</option>
+                <option value="לפני גיל המעבר">לפני גיל המעבר</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">קשריות לימפה חיוביות (Nodes) <span class="text-red-500">*</span></label>
+              <input type="number" id="newPatNodes" required min="0" max="99" placeholder="מספר בלוטות נגועות, לדוגמה: 2" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-clinical-600 focus:bg-white text-slate-800">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">דרגת גידול פתולוגית (Grade) <span class="text-red-500">*</span></label>
+              <select id="newPatGrade" required class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-clinical-600 focus:bg-white text-slate-800">
+                <option value="I">Grade I</option>
+                <option value="II" selected>Grade II</option>
+                <option value="III">Grade III</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">גודל הגידול (מ"מ) <span class="text-red-500">*</span></label>
+              <input type="number" id="newPatSize" required min="1" max="150" placeholder="לדוגמה: 22" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-clinical-600 focus:bg-white text-slate-800">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">עיר מגורים</label>
+              <input type="text" id="newPatCity" placeholder="לדוגמה: פתח-תקווה" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-clinical-600 focus:bg-white text-slate-800">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">אזרחות / סטטוס תושבות</label>
+              <input type="text" id="newPatCitizenship" placeholder="לדוגמה: ישראלית" value="ישראלית" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-clinical-600 focus:bg-white text-slate-800">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">מצב משפחתי</label>
+              <select id="newPatMarital" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-clinical-600 focus:bg-white text-slate-800">
+                <option value="נשואה" selected>נשואה</option>
+                <option value="רווקה">רווקה</option>
+                <option value="גרושה">גרושה</option>
+                <option value="אלמנה">אלמנה</option>
+                <option value="ידועה בציבור">ידועה בציבור</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">מרחק נסיעה משיבא (ק"מ) <span class="text-red-500">*</span></label>
+              <input type="number" id="newPatDistance" required min="0" max="300" placeholder="לדוגמה: 12" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-clinical-600 focus:bg-white text-slate-800">
+            </div>
+          </div>
+          <div class="border-t border-slate-100 pt-4 flex justify-end">
+            <button type="submit" class="px-5 py-2.5 bg-clinical-600 hover:bg-clinical-700 text-white rounded-xl text-xs font-bold shadow-md shadow-clinical-600/20 transition">שמור מטופלת חדשה והרץ התאמה</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="compareModalOverlay" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="bg-gradient-to-l from-clinical-950 to-slate-950 text-white p-5 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-lg font-bold">השוואה קלינית ולוגיסטית ראש-בראש</h3>
+          <p class="text-xs text-slate-400 mt-0.5" id="compareModalSubtitle"></p>
+        </div>
+        <button onclick="closeCompareModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white text-lg transition">&times;</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-6 bg-slate-50 custom-scrollbar space-y-6">
+        <div class="grid grid-cols-2 gap-4">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden">
+            <div class="absolute top-0 right-0 h-1.5 w-full bg-clinical-600"></div>
+            <span class="text-xs font-extrabold text-clinical-600 uppercase">מטופלת א'</span>
+            <h4 class="font-mono text-lg font-bold text-slate-800 mt-1" id="compPat1ID"></h4>
+            <div class="grid grid-cols-2 gap-2 text-xs mt-3 text-slate-600">
+              <div>גיל: <strong class="text-slate-800" id="compPat1Age"></strong></div>
+              <div>סטטוס: <strong class="text-slate-800" id="compPat1Status"></strong></div>
+              <div>מחזור: <strong class="text-slate-800" id="compPat1Meno"></strong></div>
+              <div>מגורים: <strong class="text-slate-800" id="compPat1City"></strong></div>
+            </div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden">
+            <div class="absolute top-0 right-0 h-1.5 w-full bg-amber-500"></div>
+            <span class="text-xs font-extrabold text-amber-600 uppercase">מטופלת ב'</span>
+            <h4 class="font-mono text-lg font-bold text-slate-800 mt-1" id="compPat2ID"></h4>
+            <div class="grid grid-cols-2 gap-2 text-xs mt-3 text-slate-600">
+              <div>גיל: <strong class="text-slate-800" id="compPat2Age"></strong></div>
+              <div>סטטוס: <strong class="text-slate-800" id="compPat2Status"></strong></div>
+              <div>מחזור: <strong class="text-slate-800" id="compPat2Meno"></strong></div>
+              <div>מגורים: <strong class="text-slate-800" id="compPat2City"></strong></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider text-center">השוואת ציונים כללית</h4>
+          <div class="space-y-4">
+            <div>
+              <div class="flex items-center justify-between text-xs font-bold text-slate-700 mb-1">
+                <span>ציון התאמה קליני משוקלל</span>
+              </div>
+              <div class="space-y-2">
+                <div class="flex items-center gap-3">
+                  <span class="w-16 font-mono text-[11px] text-slate-500" id="compScore1Name"></span>
+                  <div class="flex-1 bg-slate-100 h-4 rounded-full overflow-hidden flex">
+                    <div id="compScore1Bar" class="h-full bg-clinical-600 rounded-full" style="width: 0%"></div>
+                  </div>
+                  <span class="w-10 text-right text-xs font-bold" id="compScore1Pct">0%</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="w-16 font-mono text-[11px] text-slate-500" id="compScore2Name"></span>
+                  <div class="flex-1 bg-slate-100 h-4 rounded-full overflow-hidden flex">
+                    <div id="compScore2Bar" class="h-full bg-amber-500 rounded-full" style="width: 0%"></div>
+                  </div>
+                  <span class="w-10 text-right text-xs font-bold" id="compScore2Pct">0%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="border-t border-slate-100 pt-3">
+              <div class="flex items-center justify-between text-xs font-bold text-slate-700 mb-1">
+                <span>ציון התאמה לוגיסטי (מרחק ומעטפת תמיכה)</span>
+              </div>
+              <div class="space-y-2">
+                <div class="flex items-center gap-3">
+                  <span class="w-16 font-mono text-[11px] text-slate-500" id="compLScore1Name"></span>
+                  <div class="flex-1 bg-slate-100 h-4 rounded-full overflow-hidden flex">
+                    <div id="compLScore1Bar" class="h-full bg-clinical-700 rounded-full" style="width: 0%"></div>
+                  </div>
+                  <span class="w-10 text-right text-xs font-bold" id="compLScore1Pct">0%</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="w-16 font-mono text-[11px] text-slate-500" id="compLScore2Name"></span>
+                  <div class="flex-1 bg-slate-100 h-4 rounded-full overflow-hidden flex">
+                    <div id="compLScore2Bar" class="h-full bg-amber-600 rounded-full" style="width: 0%"></div>
+                  </div>
+                  <span class="w-10 text-right text-xs font-bold" id="compLScore2Pct">0%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">ניתוח קריטריון מול קריטריון</h4>
+          <div class="divide-y divide-slate-100" id="compareCriteriaBreakdown">
+            </div>
+        </div>
+
+      </div>
+      <div class="p-5 border-t border-slate-100 bg-slate-50 flex justify-end shrink-0">
+        <button onclick="closeCompareModal()" class="px-5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-xl text-xs font-bold transition">סגור השוואה</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="activeStudiesOverlay" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-4xl w-full h-[90vh] flex flex-col overflow-hidden">
+      <div class="bg-slate-900 text-white p-5 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-lg font-bold">ניהול מחקרים קליניים פעילים</h3>
+          <p class="text-xs text-slate-400 mt-1">הוסף, ערוך, סמן כ-Obsolete או טען מחקרים קליניים ממערכות מידע חיצוניות</p>
+        </div>
+        <button onclick="closeActiveStudiesModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white text-lg transition">&times;</button>
+      </div>
+
+      <div class="bg-slate-100 border-b border-slate-200 px-6 py-2 flex gap-4 shrink-0">
+        <button onclick="switchMgmtTab('list')" id="tabBtnList" class="px-4 py-2 text-xs font-bold text-clinical-700 border-b-2 border-clinical-600 transition">רשימת מחקרים קיימים</button>
+        <button onclick="switchMgmtTab('new')" id="tabBtnNew" class="px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 transition">הוספת מחקר חדש</button>
+        <button onclick="switchMgmtTab('import')" id="tabBtnImport" class="px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+          <span>ייבוא ממקור חיצוני</span>
+          <span class="bg-emerald-100 text-emerald-800 text-[9px] px-1.5 py-0.5 rounded font-bold">חדש</span>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-6 bg-slate-50 custom-scrollbar">
+        <div id="mgmtTabList" class="space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">רשימת המחקרים במערכת</h4>
+            <div class="overflow-x-auto">
+              <table class="w-full text-right border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase">
+                    <th class="p-3">מזהה NCT</th>
+                    <th class="p-3">שם המחקר</th>
+                    <th class="p-3">סוג גידול</th>
+                    <th class="p-3">סטטוס פעילות</th>
+                    <th class="p-3 text-left">פעולות</th>
+                  </tr>
+                </thead>
+                <tbody id="mgmtStudiesTableBody" class="divide-y divide-slate-100 text-slate-700">
+                  </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="mgmtTabNew" class="hidden space-y-4">
+          <form id="newStudyForm" onsubmit="handleCreateStudy(event)" class="space-y-4 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <h4 class="text-sm font-bold text-slate-800 border-b border-slate-100 pb-3">פרטי מחקר קליני חדש</h4>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">שם המחקר המלא <span class="text-red-500">*</span></label>
+                <input type="text" id="newStudyName" required placeholder="לדוגמה: TROPION-Breast01 – דאטופוטאמאב דרוקסטקאן..." class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-clinical-600 focus:bg-white text-slate-800">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">NCT מזהה <span class="text-red-500">*</span></label>
+                <input type="text" id="newStudyNct" required placeholder="לדוגמה: NCT05104866" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-clinical-600 focus:bg-white text-slate-800 font-mono">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">סוג סרטן ותתי-סוגים <span class="text-red-500">*</span></label>
+                <select id="newStudyType" required class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-clinical-600 focus:bg-white text-slate-800">
+                  <option value="ER+">ER+ / HR+ (הורמונלי)</option>
+                  <option value="TNBC">TNBC (שלילי שלוש)</option>
+                  <option value="other">אחר / כללי</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">קישור ClinicalTrials.gov</label>
+                <input type="url" id="newStudyLink" placeholder="לדוגמה: https://clinicaltrials.gov/study/..." class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-clinical-600 focus:bg-white text-slate-800">
+              </div>
+              <div class="md:col-span-2">
+                <label class="block font-bold text-slate-700 mb-1">התוויה קלינית ומצב המחלה <span class="text-red-500">*</span></label>
+                <input type="text" id="newStudyIndication" required placeholder="סרטן שד מתקדם או גרורתי שלילי ל-HER2..." class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-clinical-600 focus:bg-white text-slate-800">
+              </div>
+              <div class="md:col-span-2">
+                <label class="block font-bold text-slate-700 mb-1">קריטריוני הכללה עיקריים (קריטריון אחד בכל שורה) <span class="text-red-500">*</span></label>
+                <textarea id="newStudyCriteria" required rows="4" placeholder="גיל 18+&#10;ER- ו-PR-&#10;ללא טיפול כימותרפי קודם" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-clinical-600 focus:bg-white text-slate-800 leading-relaxed"></textarea>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">מרכזים רפואיים פעילים בישראל (מרכז אחד בכל שורה) <span class="text-red-500">*</span></label>
+                <textarea id="newStudyCenters" required rows="3" placeholder="שיבא (ד&quot;ר אלון)&#10;איכילוב (פרופ&quot; כהן)" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-clinical-600 focus:bg-white text-slate-800"></textarea>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">שיקולים לוגיסטיים במחקר (מופרדים בפסיקים) <span class="text-red-500">*</span></label>
+                <input type="text" id="newStudyLogistics" required placeholder="מרחק משיבא, תופעות לוואי, עומס ביקורים, מצב משפחתי" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-clinical-600 focus:bg-white text-slate-800">
+              </div>
+            </div>
+            <div class="border-t border-slate-100 pt-4 flex justify-end">
+              <button type="submit" class="px-5 py-2.5 bg-clinical-600 hover:bg-clinical-700 text-white rounded-xl text-xs font-bold shadow-md shadow-clinical-600/20 transition">שמור מחקר חדש למערכת</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="mgmtTabImport" class="hidden space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4 text-xs text-right">
+            <h4 class="text-sm font-bold text-slate-800 border-b border-slate-100 pb-3">סנכרון נתונים קליניים ממערכות מידע</h4>
+            <p class="text-slate-600 leading-relaxed">
+              באפשרותך לטעון נתונים ממקור מרוחק מאובטח. המערכת תבצע פנייה לשרתי המידע הקליני המרכזיים ותשאב מחקרים קליניים המותאמים למאגר המטופלות הקיים בארגון.
+            </p>
+
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/60 flex items-center justify-between">
+              <div>
+                <div class="font-bold text-slate-800">שרת המידע המרכזי של שיבא (Simulated API Endpoint)</div>
+                <div class="text-slate-500 mt-1 font-mono text-[10px] text-left">https://api.sheba.cancer-center.org.il/trials-v2</div>
+              </div>
+              <button onclick="handleExternalFetch()" id="btnFetchExternal" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl flex items-center gap-1.5 transition shadow-sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                <span>טען מחקרים חדשים</span>
+              </button>
+            </div>
+
+            <div id="fetchLoader" class="hidden flex flex-col items-center justify-center p-8 bg-slate-50 rounded-xl border border-dashed border-slate-300">
+              <svg class="animate-spin h-8 w-8 text-clinical-600 mb-2" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              <div class="font-bold text-slate-700 text-xs">שולף מחקרים עדכניים...</div>
+              <div class="text-[10px] text-slate-400 mt-1">מתחבר למסד הנתונים הלאומי ClinicalTrials.gov</div>
+            </div>
+
+            <div id="fetchSuccess" class="hidden p-4 bg-emerald-50 text-emerald-800 rounded-xl border border-emerald-200 flex items-start gap-3">
+              <span class="w-6 h-6 rounded-full bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0 font-bold">✓</span>
+              <div>
+                <div class="font-bold">הסנכרון הושלם בהצלחה!</div>
+                <div class="mt-1 leading-relaxed text-[11px]">נטענו 2 מחקרי פריצת דרך חדשים משרתי ClinicalTrials.gov: <br><strong>DESTINY-Breast06 (NCT05629585)</strong> ו-<strong>TROPION-Breast01 (NCT05104866)</strong>. כעת הם זמינים במלואם להתאמת מטופלות.</div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <div class="p-5 border-t border-slate-100 bg-slate-50 flex justify-end shrink-0">
+        <button onclick="closeActiveStudiesModal()" class="px-5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-xl text-xs font-bold transition">סגור חלון ניהול</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="criteriaOverlay" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="bg-slate-900 text-white p-5 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-lg font-bold">ניהול משקלי קריטריונים</h3>
+          <p class="text-xs text-slate-400 mt-1">קביעת חשיבות יחסית והפעלה/השבתה של חוקי הכללה קליניים</p>
+        </div>
+        <button onclick="closeCriteriaModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white text-lg transition">&times;</button>
+      </div>
+      <div id="criteriaModalBody" class="flex-1 overflow-y-auto p-6 bg-slate-50 custom-scrollbar space-y-6 text-right">
+        </div>
+      <div class="p-5 border-t border-slate-100 bg-slate-50 flex justify-end gap-2 shrink-0">
+        <button onclick="resetCriteria()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-bold transition">איפוס לברירת מחדל</button>
+        <button onclick="applyCriteria()" class="px-5 py-2 bg-clinical-600 hover:bg-clinical-700 text-white rounded-xl text-xs font-bold transition shadow-md shadow-clinical-600/10">החל שינויים</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="analyzerOverlay" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="bg-slate-900 text-white p-5 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+          <div id="analyzerColorBadge" class="w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-white text-base shadow-md"></div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="text-base font-bold">ניתוח מקרה מטופלת: <span id="analyzerID" class="font-mono"></span></h3>
+              <span id="analyzerMatchText" class="text-[10px] px-2 py-0.5 rounded-full font-bold"></span>
+            </div>
+            <p id="analyzerSummarySubText" class="text-xs text-slate-400 mt-0.5"></p>
+          </div>
+        </div>
+        <button onclick="closeAnalyzer()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white text-lg transition">&times;</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-6 bg-slate-50 custom-scrollbar space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col items-center justify-center text-center">
+            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">ציון קליני משוקלל</span>
+            <div class="relative w-16 h-16">
+              <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                <path class="text-slate-100" stroke-width="3" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                <path id="analyzerClinicalRing" class="text-clinical-600" stroke-width="3" stroke-dasharray="0, 100" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+              </svg>
+              <div class="absolute inset-0 flex items-center justify-center text-xs font-extrabold text-slate-800" id="analyzerClinicalScoreText">0%</div>
+            </div>
+          </div>
+          
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col items-center justify-center text-center">
+            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">ציון התאמה לוגיסטי</span>
+            <div class="relative w-16 h-16">
+              <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                <path class="text-slate-100" stroke-width="3" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                <path id="analyzerLogisticsRing" class="text-amber-500" stroke-width="3" stroke-dasharray="0, 100" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+              </svg>
+              <div class="absolute inset-0 flex items-center justify-center text-xs font-extrabold text-slate-800" id="analyzerLogisticsScoreText">0%</div>
+            </div>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm text-right text-xs space-y-1.5 flex flex-col justify-center">
+            <span class="text-[10px] font-bold text-slate-400 block border-b border-slate-100 pb-1 uppercase">מעטפת סוציו-לוגיסטית</span>
+            <div>גיל: <strong class="text-slate-800" id="analyzerProfileAge"></strong></div>
+            <div>מחזור: <strong class="text-slate-800" id="analyzerProfileMeno"></strong></div>
+            <div>מגורים: <strong class="text-slate-800" id="analyzerProfileCity"></strong></div>
+            <div>מרחק משיבא: <strong class="text-slate-800" id="analyzerProfileDistance"></strong></div>
+            <div>סטטוס: <strong class="text-slate-800" id="analyzerProfileMarital"></strong></div>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider text-right">ניתוח פרמטרים מפורט</h4>
+          <div class="divide-y divide-slate-100 text-right space-y-1" id="analyzerClinicalCriteriaList"></div>
+        </div>
+      </div>
+      
+      <div class="p-5 border-t border-slate-100 bg-slate-50 flex justify-end shrink-0">
+        <button onclick="closeAnalyzer()" class="px-5 py-2 bg-slate-900 text-white hover:bg-slate-800 rounded-xl text-xs font-bold transition">סגור דוח ניתוח</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 19 CLINICAL TRIALS ARRAY
+    const studies = [
+      {id:1,name:"KEYDOX – דוקסורוביצין ליפוזומלי + פמברוליזומאב",nct:"NCT03591276",type:"ER+",tags:["ER+/HER2-","גרורתי","שלב III-IV"],obsolete:false,indication:"סרטן שד גרורתי ER+/HER2- עמיד לטיפול אנדוקריני (שלב III בלתי נתיח או IV)",criteria:["גיל 18+","סרטן שד ER+ (≥1%, Allred ≥3) ושלילי ל-HER2","שלב III לא נתיח או IV","לפחות נגע אחד מדיד לפי RECIST 1.1","מצב תפקודי ECOG 0-1","תוחלת חיים ≥3 חודשים","לפחות 2 קווי טיפול הורמונלי (כולל מעכב ארומטז)","0-2 קווי כימותרפיה למחלה מתקדמת","≥21 ימים מכימותרפיה אחרונה","בדיקת היריון שלילית (≤72 שעות לפני מנה ראשונה)"],logistics:["מקום מגורים","מרחק משיבא","אזרחות","מצב משפחתי","עומס ביקורים","תופעות לוואי"],centers:['שערי צדק (ד"ר אלברטו גביזון) 077-7759734'],link:"https://clinicaltrials.gov/study/NCT03591276",matchType:"er_positive"},
+      {id:2,name:"pionERA – גירדסטראנט לעומת פולווסטרנט + מעכב CDK4/6",nct:"NCT06065748",type:"ER+",tags:["ER+/HER2-","גרורתי","קו ראשון"],obsolete:false,indication:"סרטן שד מתקדם ER+/HER2- עמיד לטיפול אנדוקריני אדג'ובנטי – קו ראשון גרורתי",criteria:["גיל 18+","הסכמה מדעת + ציות לנדרש","אדנוקרצינומה מתקדמת/גרורתית","ER+ (≥1%), HER2- (בביופסיה אחרונה)","סטטוס מוטציה ESR1 ב-ctDNA (FMI F1LCDx)","חזרת מחלה במהלך/עד 12 חודשים מסיום טיפול הורמונלי אדג'ובנטי","ללא טיפול מערכתי קודם למחלה מתקדמת","מחלה מדידה לפי RECIST v1.1","ECOG 0-1","נכונות לספק דגימת גידול FFPE","שימוש באמצעי מניעה"],logistics:["מקום מגורים","מרחק משיבא","אזרחות","מצב משפחתי","עומס ביקורים","תופעות לוואי"],centers:['איכילוב (פרופ\' זוננבליק)','שיבא (ד"ר גלובוס)','בילינסון (פרופ\' ירושלמי)','הדסה (פרופ\' פאלוך שמעון)'],link:"https://clinicaltrials.gov/study/NCT06065748",matchType:"er_positive"},
+      {id:3,name:"ELEVATE – אלססטראנט בשילובים שונים (מחקר מטרייה)",nct:"NCT05563220",type:"ER+",tags:["ER+/HER2-","גרורתי","לאחר כישלון הורמונלי"],obsolete:false,indication:"סרטן שד גרורתי ER+/HER2- לאחר כישלון טיפול הורמונלי",criteria:["גיל 18+","סרטן שד ER+/HER2- מאומת היסטו-פתולוגית","לפחות נגע מדיד אחד שלא טופל בקרינה לפי RECIST 1.1","ECOG 0-1","תפקוד הולם של מח עצם ואיברים","קריטריונים נוספים לפי זרוע הטיפול המשולב"],logistics:["מקום מגורים","מרחק משיבא","אזרחות","מצב משפחתי","עומס ביקורים","תופעות לוואי"],centers:['שיבא (ד"ר טל סלע)','בילינסון (פרופ\' ירושלמי)','רמב"ם (ד"ר איילת שי)','שערי צדק (ד"ר דניאלה כץ)','אסותא אשדוד (ד"ר לריסה ריבו)'],link:"https://clinicaltrials.gov/study/NCT05563220",matchType:"er_positive"},
+      {id:4,name:"CAMBRIA-2 – קמיזסטרנט לעומת טיפול אנדוקריני מקובל",nct:"NCT05952557",type:"ER+",tags:["ER+/HER2-","מוקדם","טיפול משלים"],obsolete:false,indication:"סרטן שד מוקדם ER+/HER2- סיכון בינוני-גבוה להישנות (לאחר טיפול מקומי)",criteria:["גיל 18+","הסכמה מדעת + ציות לנדרש","סרטן שד פולשני מוקדם ללא עדות למחלה גרורתית","גידולי T4 כלשהם, T1c-T3 עם קשריות, או T1c-T3 N0","לאחר טיפול מקומי-אזורי הולם (ניתוח ± קרינה)","עד 12 שבועות טיפול אנדוקריני מותר","ECOG 0-1","דגימת רקמת גידול FFPE חובה","בדיקת היריון שלילית; שימוש באמצעי מניעה","יכולת לבלוע תרופות פומיות"],logistics:["מקום מגורים","מרחק משיבא","אזרחות","מצב משפחתי","עומס ביקורים","תופעות לוואי"],centers:['רמב"ם','מאיר (ד"ר קוצ\'וק)','נהריה (ד"ר ליבוביץ)','שערי צדק','בית חולים העמק','הדסה','סורוקה','שיבא','אסותא אשדוד'],link:"https://clinicaltrials.gov/study/NCT05952557",matchType:"er_positive_early"},
+      {id:5,name:"EMBER-4 – אימלונסטרנט לעומת טיפול הורמונלי (לאחר 2-5 שנות טיפול)",nct:"NCT05514054",type:"ER+",tags:["ER+/HER2-","מוקדם","לאחר 2-5 שנות טיפול"],obsolete:false,indication:"סרטן שד מוקדם ER+/HER2- סיכון מוגבר להישנות (לאחר 2-5 שנות טיפול הורמונלי)",criteria:["גברים ונשים גיל 18+","טיפול מקומי-אזורי מיטבי בוצע","סרטן שד פולשני מוקדם לאחר ניתוח, ER+/HER2-","ללא עדות לגרורות מרוחקות","סרטן דו-צדדי מותר אם שני הצדדים ER+/HER2-","תנאי קבלה נוספים – לבדוק עם צוות המחקר"],logistics:["מקום מגורים","מרחק משיבא","אזרחות","מצב משפחתי","עומס ביקורים","תופעות לוואי"],centers:['שיבא (ד"ר גלובוס)','רמב"ם (ד"ר לובובסקי)','איכילוב (ד"ר זוננבליק)','בילינסון (פרופ\' ירושלמי)','סורוקה (ד"ר טוקר)','מאיר (ד"ר קוצ\'וק)','כרמל','הדסה','שערי צדק'],link:"https://clinicaltrials.gov/study/NCT05514054",matchType:"er_positive_early"},
+      {id:6,name:"אימונו-פרזיס לסינון sTNFR1/2 ± ניבולומאב",nct:"NCT04142931",type:"TNBC",tags:["TNBC","גרורתי","שלב IV"],obsolete:false,indication:"סרטן שד Triple Negative שאינו נתיח / גרורתי (שלב IV)",criteria:["גיל 18+","אבחנה היסטולוגית של TNBC גרורתי/לא נתיח","מחלה שהתקדמה על קווי טיפול מקובלים","ECOG 0-1","מחלה מדידה לפי RECIST v1.1","תוחלת חיים >3 חודשים","נשים: לאחר גיל המעבר או בדיקת היריון שלילית + אמצעי מניעה","ביופסיה עדכנית (≤90 ימים)","נכונות לביופסיה נוספת במהלך המחקר","ערכי מעבדה תקינים (ANC, WBC, Plt, Hgb, Alb, Bili, AST/ALT)"],logistics:["מקום מגורים","מרחק משיבא","אזרחות","מצב משפחתי","עומס ביקורים","תופעות לוואי"],centers:['שיבא (פרופ\' גל מרקל) 03-5305201'],link:"https://clinicaltrials.gov/ct2/show/NCT04142931",matchType:"tnbc"},
+      {id:7,name:"MORPHEUS-BC – GDC-9545 + mTOR/CDK/PI3K (מחקר מטרייה)",nct:"NCT04802759",type:"ER+",tags:["ER+","גרורתי","לאחר CDK4/6i"],obsolete:false,indication:"סרטן שד ER+ מתקדם/גרורתי לאחר כישלון CDK4/6i",criteria:["נשים גיל 18+","גידול שד ER+ מתקדם (מתאימה לטיפול אנדוקריני)","עדות רדיולוגית להתקדמות מחלה","התקדמות לאחר טיפול הורמונלי קו 1-2","לפחות קו CDK4/6i אחד (≥8 שבועות)","נשים לאחר גיל המעבר (לפי תנאים ספציפיים)","הסכמה לאמצעי מניעה לא הורמונליים","זמינות דגימת גידול לKi67 ובדיקות ביומרקר","מחלה מדידה לפי RECIST 1.1","נכונות לספק בדיקת דם לסטטוס PIK3CA"],logistics:["מקום מגורים","מרחק משיבא","אזרחות","מצב משפחתי","עומס ביקורים","תופעות לוואי"],centers:['שיבא (ד"ר עינב גל-ים)','איכילוב (ד"ר זוננבליק)','בילינסון (פרופ\' שטמר)','הדסה (ד"ר פאלוך-שמעון)'],link:"https://clinicaltrials.gov/ct2/show/NCT04802759",matchType:"er_positive_post"},
+      {id:8,name:"Morpheus-TNBC – אימונותרפיה TNBC גרורתי",nct:"NCT03424005",type:"TNBC",tags:["TNBC","גרורתי","קו ראשון"],obsolete:false,indication:"סרטן שד גרורתי Triple Negative (TNBC) קו ראשון",criteria:["נשים גיל 18+","TNBC גרורתי/מתקדם מקומית שאינו ניתן לניתוח – בתיעוד היסטולוגי","ללא טיפול מערכתי קודם עבור TNBC גרורתי","תנאי קבלה נוספים ותנאי אי-קבלה – יימסרו ע\"י המרכז הרפואי"],logistics:["מקום מגורים","מרחק משיבא","אזרחות","מצב משפחתי","עומס ביקורים","תופעות לוואי"],centers:['שיבא (ד"ר עינב גל-ים)','איכילוב (ד"ר זוננבליק)','אסותא','רמב"ם','בילינסון (פרופ\' ירושלמי)','הדסה (ד"ר פאלוך-שמעון)','שערי צדק'],link:"https://clinicaltrials.gov/ct2/show/NCT03424005",matchType:"tnbc"},
+      {id:9,name:"NOGA – פמברוליזומאב + פקליטקסל + קרבופלטין (ניאו-אדג'ובנטי TNBC)",nct:"NCT07327021",type:"TNBC",tags:["TNBC","מוקדם","שלב II-III"],obsolete:false,indication:"סרטן שד מוקדם Triple Negative שלב II-III",criteria:["מתאימה לפרוטוקול KEYNOTE-522 לפי שיקול הרופא","TNBC מאושר: ER<1%, PR<1%, ללא ביטוי-יתר/אמפליפיקציה HER2","שלב T2-3N0 או T1-3N1","קשריות לימפה נבדקו (US + FNA/Core biopsy אם חשוד)","ללא עדות לגרורות מרוחקות (FDG-PET ≤35 ימים)","גיל 18+","מצב תפקודי WHO ≤2","גידול גלוי ב-MRI","ANC ≥1.5, Plt ≥100","LVEF ≥50%","שימוש באמצעי מניעה ≥6 חודשים לאחר פמברוליזומאב"],logistics:["מקום מגורים","מרחק משיבא","אזרחות","מצב משפחתי","עומס ביקורים","תופעות לוואי"],centers:['איכילוב (ד"ר יעל בר)','שיבא (ד"ר טל סלע)'],link:"https://clinicaltrials.gov/study/NCT07327021",matchType:"tnbc"},
+      {id:10,name:"איזלונטמאב ברנגיטקאן (BMS-986507) לעומת טיפול לבחירת הרופא",nct:"NCT06926868",type:"TNBC",tags:["TNBC","ER-low","גרורתי","קו ראשון","ללא PD1"],obsolete:false,indication:"סרטן שד גרורתי TNBC או ER-low/HER2- – קו ראשון, אינן מתאימות לאנטי-PD1/PD-L1",criteria:["TNBC או ER-low/HER2- מתקדם/גרורתי, מאומת","ביופסיית גידול מ-6 חודשים אחרונים","במחלה חוזרת: חזרה ≥6 חודשים לאחר טיפול אחרון","אינן מתאימות לטיפולי PD-1/PD-L1","MRI מוח לפני השיבוץ","גיל 18+","מחלה מדידה לפי RECIST v1.1"],logistics:["מקום מגורים","מרחק משיבא","אזרחות","מצב משפחתי","עומס ביקורים","תופעות לוואי"],centers:['שיבא (ד"ר עינב נילי גל-ים)','הדסה (פרופ\' פאלוך שמעון)','הלל יפה (ד"ר חוטסראולי)','רמב"ם (ד"ר איילת שי)'],link:"https://clinicaltrials.gov/study/NCT06926868",matchType:"tnbc"},
+      {id:11,name:"HERTHENA-Breast04 – פטריטומאב דרוקסטקאן",nct:"NCT07060807",type:"ER+",tags:["HR+/HER2-","גרורתי","לאחר CDK4/6"],obsolete:false,indication:"סרטן שד מתקדם/גרורתי HR+/HER2- לאחר התקדמות על CDK4/6, ללא כימותרפיה קודמת גרורתית",criteria:["HR+/HER2- מתקדם/גרורתי שאינו ניתן לניתוח/קרינה","תוצאות HR+ ו-HER2- מאומתות מרכזית + בדיקת HER3","התקדמות/הישנות במהלך CDK4/6i + טיפול הורמונלי","נשים וגברים גיל 18+","מחלה מדידה לפי RECIST 1.1","HIV מאוזן (אם קיים)","ECOG 0-1"],logistics:["מקום מגורים","מרחק משיבא","אזרחות","מצב משפחתי","עומס ביקורים","תופעות לוואי"],centers:['שיבא (ד"ר גלובוס)','רמב"ם (ד"ר איילת שי)','הדסה (פרופ\' פאלוך שמעון)','שערי צדק (ד"ר גרינשפון)'],link:"https://clinicaltrials.gov/study/NCT07060807",matchType:"er_positive_post"},
+      {id:12,name:"MK-2870-032 – סקיטוזומאב + פמברוליזומאב (ניאו-אדג'ובנטי)",nct:"NCT06966700",type:"TNBC",tags:["TNBC","HR-low","מוקדם","בסיכון גבוה"],obsolete:false,indication:"סרטן שד מוקדם בסיכון גבוה TNBC או HR-low/HER2- – טיפול ניאו-אדג'ובנטי",criteria:["TNBC או HR-low/HER2- בשלב מוקדם בסיכון גבוה, ללא טיפול קודם","TNBC או HR-low/HER2- מאושרים בבדיקה מרכזית","ביופסיית מחט עבה מהגידול (ER, PgR, HER2, TROP2, PD-L1)","ביופסיה לאבחון ≤28 ימים לפני הסכמה","גיל 18+","ECOG 0-1","LVEF ≥50%"],logistics:["מקום מגורים","מרחק משיבא","אזרחות","מצב משפחתי","עומס ביקורים","תופעות לוואי"],centers:['רמב"ם (ד"ר איילת שי)','שיבא (ד"ר עינב נילי גל-ים)','מאיר (ד"ר קוצ\'וק)','אסף הרופא (ד"ר מרוז)'],link:"https://clinicaltrials.gov/study/NCT06966700",matchType:"tnbc"},
+      {id:13,name:"ECI830 ± ריבוציקליב + פולבסטרנט (מעכב CDK2 חדש)",nct:"NCT06726148",type:"ER+",tags:["HR+/HER2-","מתקדם","לאחר CDK4/6i","CCNE1"],obsolete:false,indication:"סרטן שד מתקדם HR+/HER2- לאחר כישלון CDK4/6i וגידולים עם CCNE1",criteria:["גיל 18+","שלב 1: HR+/HER2- מתקדם עם התקדמות לאחר CDK4/6i + הורמונלי","או גידולים סולידיים מתקדמים עם אמפליפיקציה של CCNE1 (≤3 קווי טיפול)","שלב 2: HR+/HER2- עם התקדמות במהלך AI/טמוקסיפן + CDK4/6i","מחלה מדידה לפי RECIST 1.1"],logistics:["מקום מגורים","מרחק משיבא","אזרחות","מצב משפחתי","עומס ביקורים","תופעות לוואי"],centers:['רמב"ם (ד"ר רות פרץ)','איכילוב (ד"ר רוית גבע)'],link:"https://clinicaltrials.gov/study/NCT06726148",matchType:"er_positive_post"},
+      {id:14,name:"FOURLIGHT-3 – PF-07248144 + פולבסטרנט לעומת CDK4/6i",nct:"NCT07062965",type:"ER+",tags:["HR+/HER2-","גרורתי","לאחר CDK4/6i"],obsolete:false,indication:"סרטן שד מתקדם/גרורתי HR+/HER2- לאחר כישלון CDK4/6i",criteria:["גיל 18+","HR+/HER2- מתקדם/גרורתי שאינו ניתן לניתוח/קרינה","טיפול קודם חובה במעכב CDK4/6","מחלה מדידה לפי RECIST 1.1 (או מחלת עצם בלבד)","ECOG 0-1","דגימת גידול FFPE זמינה"],logistics:["מקום מגורים","מרחק משיבא","אזרחות","מצב משפחתי","עומס ביקורים","תופעות לוואי"],centers:['איכילוב (ד"ר זוננבליק)','הדסה (ד"ר פאלוך-שמעון)','בילינסון (פרופ\' ירושלמי)','רמב"ם (ד"ר איילת שי)','שערי צדק (ד"ר גרינשפון)','שיבא (ד"ר אמית איתי)'],link:"https://clinicaltrials.gov/study/NCT07062965",matchType:"er_positive_post"},
+      {id:15,name:"לוטציום-177 NNS309 (FAP-targeted) – סרטן שד",nct:"NCT06562192",type:"ER+",tags:["HR+/HER2-","TNBC","גרורתי","FAP"],obsolete:false,indication:"סרטן שד HR+/HER2- גרורתי או TNBC גרורתי (עם ביטוי FAP) – לאחר כישלון טיפולים סטנדרטיים",criteria:["גיל 18+","HR+/HER2-: לאחר ≥1 קו הורמונלי + ≥1 קו מערכתי נוסף","TNBC: לאחר ≥2 קווי טיפול מערכתי","כל הנגעים מציגים ספיגת Ga-68-NNS309 ב-PET/CT"],logistics:["מקום מגורים","מרחק משיבא","אזרחות","מצב משפחתי","עומס ביקורים","תופעות לוואי"],centers:['איכילוב (ד"ר רוית גבע) 03-6972966'],link:"https://clinicaltrials.gov/study/NCT06562192",matchType:"er_positive_post"},
+      {id:16,name:"לייזר CO2 לטיפול ביובש נרתיקי בחולות סרטן שד",nct:"MOH_2018-09-02_002519",type:"other",tags:["סרטן שד","גיל המעבר","ייחודי"],obsolete:false,indication:"נשים חולות סרטן שד עם אטרופיה נרתיקית (יובש נרתיקי) לאחר גיל המעבר",criteria:["נשים גיל 18+","אבחנה של סרטן שד + טיפול במעכבי ארומטז (או ללא טיפול)","לאחר גיל המעבר (ספונטני / ניתוחי / כימותרפיה)","סימנים אופייניים לאטרופיה בבדיקה גינקולוגית","בדיקת פאפ תקינה בשלוש שנים האחרונות","אחד ומעלה מתסמיני GSM (יובש, גרד, צריבה, בעירה, אי-נוחות)"],logistics:["מקום מגורים","מרחק משיבא","אזרחות","מצב משפחתי","עומס ביקורים","תופעות לוואי"],centers:['הדסה (ד"ר אחינועם לב שגיא) 050-4048788'],link:"https://my.health.gov.il/CliniTrials/Pages/MOH_2018-09-02_002519.aspx",matchType:"postmeno"},
+      {id:17,name:"EvoPAR-Breast01 – סרופריב (AZD5305) + קמיזסטרנט (BRCA1/2/PALB2)",nct:"NCT06380751",type:"ER+",tags:["HR+/HER2-","מתקדם","BRCA1/2","PALB2"],obsolete:false,indication:"סרטן שד מתקדם HR+/HER2- עם מוטציות BRCA1/2 או PALB2 – קו ראשון",criteria:["גיל 18+ (נשים וגברים)","סרטן שד מתקדם HR+/HER2- – מאושר","ECOG 0-1 (יציב ב-2 שבועות לפני הסינון)","תוחלת חיים ≥12 שבועות","מוטציות אובדן תפקוד ב-BRCA1/2 או PALB2 (תאי נבט או גידול)","דגימת גידול FFPE זמינה ומאושרת","תפקוד הולם של איברים ומח עצם"],logistics:["מקום מגורים","מרחק משיבא","אזרחות","מצב משפחתי","עומס ביקורים","תופעות לוואי"],centers:['שערי צדק (ד"ר שני ברויאר)','שיבא (ד"ר אמית איתי)','הדסה (ד"ר פאלוך שמעון)','בילינסון (פרופ\' ירושלמי)','איכילוב (פרופ\' זוננבליק)'],link:"https://clinicaltrials.gov/study/NCT06380751",matchType:"er_positive"},
+      {id:18,name:"FOURLIGHT-3 / PF-07220060 + לטרוזול לעומת CDK4/6i (קו ראשון)",nct:"NCT06760637",type:"ER+",tags:["HR+/HER2-","גרורתי","קו ראשון"],obsolete:false,indication:"סרטן שד מתקדם/גרורתי HR+/HER2- קו ראשון – ללא טיפול מערכתי קודם",criteria:["גיל 18+","אישור היסטולוגי עם עדות למחלה מתקדמת/גרורתית","ללא כל טיפול אנטי-סרטני מערכתי קודם למחלה מתקדמת","תופעות לוואי חריפות מטיפולים קודמים שוכחו (CTCAE ≤1)","מחלה מדידה או מחלת עצם בלבד שאינה מדידה","ECOG PS ≤2"],logistics:["מקום מגורים","מרחק משיבא","אזרחות","מצב משפחתי","עומס ביקורים","תופעות לוואי"],centers:['איכילוב (ד"ר שלומית סטרולוב שחר)','הדסה (פרופ\' פאלוך שמעון)','בילינסון (פרופ\' ירושלמי)','רמב"ם (ד"ר איילת שי)','שיבא (ד"ר טל סלע)'],link:"https://clinicaltrials.gov/study/NCT06760637",matchType:"er_positive"},
+      {id:19,name:"Morpheus – TNBC/ER-low, קו ראשון, ללא PD1",nct:"NCT06926868-B",type:"TNBC",tags:["TNBC","ER-low","גרורתי","ללא PD1"],obsolete:false,indication:"סרטן שד גרורתי TNBC / ER-low/HER2- קו ראשון (ללא אנטי-PD1)",criteria:["TNBC או HR-low/HER2- מתקדם/גרורתי, מאומת","ביופסיית גידול מ-6 חודשים אחרונים","חזרה ≥6 חודשים לאחר טיפול אחרון","אינן מתאימות לטיפולי PD-1/PD-L1","MRI מוח לפני השיבוץ","גיל 18+","מחלה מדידה לפי RECIST v1.1"],logistics:["מקום מגורים","מרחק משיבא","אזרחות","מצב משפחתי","עומס ביקורים","תופעות לוואי"],centers:['שיבא','הדסה','הלל יפה','רמב"ם'],link:"https://clinicaltrials.gov/study/NCT06926868",matchType:"tnbc"}
+    ];
+
+    // RAW 686 PATIENT DATA
+    const rawPatients = `GBSG2-0001	70	66	לא	לאחר גיל המעבר	3	48	II	21	כן	1814	ER+	PR+	באר-שבע	ישראלית	נשואה	111
+GBSG2-0002	56	77	כן	לאחר גיל המעבר	7	61	II	12	כן	2018	ER+	PR+	בת-ים	זרה – צרפתית	נשואה	23
+GBSG2-0003	58	271	כן	לאחר גיל המעבר	9	52	II	35	כן	712	ER+	PR+	אשדוד	ישראלית	נשואה	52
+GBSG2-0004	59	29	כן	לאחר גיל המעבר	4	60	II	17	כן	1807	ER+	PR+	תל-אביב-יפו	ישראלית + אמריקנית (כפולה)	נשואה	10
+GBSG2-0005	73	65	לא	לאחר גיל המעבר	1	26	II	35	כן	772	ER+	PR+	תל-אביב-יפו	זרה – ברזילאית	נשואה	9
+GBSG2-0006	32	13	לא	לפני גיל המעבר	24	0	III	57	כן	448	ER+	PR-	ג'לג'וליה	ישראלית	נשואה	29
+GBSG2-0007	59	0	כן	לאחר גיל המעבר	2	181	II	8	לא	2172	ER-	PR+	בני-ברק	ישראלית	רווקה	8
+GBSG2-0008	65	25	לא	לאחר גיל המעבר	1	192	II	16	לא	2161	ER+	PR+	תל-אביב-יפו	ישראלית	נשואה	10
+GBSG2-0009	80	59	לא	לאחר גיל המעבר	30	0	II	39	כן	471	ER+	PR-	ראשון-לציון	ישראלית + צרפתית (כפולה)	נשואה	18
+GBSG2-0010	66	3	לא	לאחר גיל המעבר	7	0	II	18	לא	2014	ER-	PR-	תל-אביב-יפו	ישראלית + צרפתית (כפולה)	גרושה	12
+GBSG2-0011	68	20	כן	לאחר גיל המעבר	9	16	II	40	כן	577	ER+	PR+	רחובות	ישראלית	נשואה	28
+GBSG2-0012	71	0	כן	לאחר גיל המעבר	9	0	II	21	כן	184	ER-	PR-	כפר-קאסם	ישראלית	נשואה	31
+GBSG2-0013	59	101	כן	לאחר גיל המעבר	1	154	II	58	לא	1840	ER+	PR+	תל-אביב-יפו	זרה – רוסית	אלמנה	10
+GBSG2-0014	50	12	לא	לפני גיל המעבר	1	16	III	27	לא	1842	ER+	PR+	תל-אביב-יפו	זרה – רוסית	נשואה	13
+GBSG2-0015	70	139	כן	לאחר גיל המעבר	3	113	II	22	לא	1821	ER+	PR+	תל-אביב-יפו	ישראלית + בריטית (כפולה)	נשואה	10
+GBSG2-0016	54	6	לא	לאחר גיל המעבר	2	135	II	30	כן	1371	ER-	PR+	נתניה	ישראלית	גרושה	50
+GBSG2-0017	39	28	לא	לפני גיל המעבר	4	79	I	35	כן	707	ER+	PR+	אשקלון	ישראלית	גרושה	63
+GBSG2-0018	66	225	כן	לאחר גיל המעבר	1	112	II	23	לא	1743	ER+	PR+	תל-אביב-יפו	ישראלית	גרושה	10
+GBSG2-0019	69	196	כן	לאחר גיל המעבר	1	131	I	25	לא	1781	ER+	PR+	תל-אביב-יפו	ישראלית	רווקה	12
+GBSG2-0020	55	76	לא	לאחר גיל המעבר	4	312	I	65	כן	865	ER+	PR+	רעננה	ישראלית	נשואה	24
+GBSG2-0021	56	23	לא	לאחר גיל המעבר	1	28	II	22	כן	1684	ER+	PR+	כפר-קאסם	זרה – ברזילאית	אלמנה	28
+GBSG2-0022	57	294	לא	לאחר גיל המעבר	2	184	II	21	לא	1701	ER+	PR+	שדרות	זרה – צרפתית	נשואה	88
+GBSG2-0023	65	0	לא	לאחר גיל המעבר	1	0	III	25	לא	1701	ER-	PR-	חולון	ישראלית + אמריקנית (כפולה)	רווקה	18
+GBSG2-0024	70	151	כן	לאחר גיל המעבר	3	89	II	15	לא	1693	ER+	PR+	ירוחם	ישראלית	נשואה	127
+GBSG2-0025	65	64	לא	לאחר גיל המעבר	26	2	III	70	כן	379	ER+	PR-	חיפה	ישראלית + בריטית (כפולה)	נשואה	88
+GBSG2-0026	44	35	לא	לפני גיל המעבר	2	299	II	23	כן	1105	ER+	PR+	טבריה	ישראלית	ידועה בציבור	109
+GBSG2-0027	59	0	כן	לאחר גיל המעבר	3	8	III	23	כן	548	ER-	PR-	רמת-גן	ישראלית	נשואה	8
+GBSG2-0028	43	5	לא	לפני גיל המעבר	4	37	II	35	כן	1296	ER-	PR+	באר-שבע	ישראלית + אמריקנית (כפולה)	נשואה	110
+GBSG2-0029	53	0	כן	לאחר גיל המעבר	1	0	II	58	לא	1483	ER-	PR-	תל-אביב-יפו	זרה – צרפתית	נשואה	14
+GBSG2-0030	32	10	לא	לפני גיל המעבר	2	36	II	25	לא	1570	ER+	PR+	ירושלים	ישראלית	נשואה	53
+GBSG2-0031	45	0	לא	לפני גיל המעבר	2	0	III	45	לא	1469	ER-	PR-	תל-אביב-יפו	ישראלית	נשואה	14
+GBSG2-0032	36	5	לא	לפני גיל המעבר	2	6	III	44	לא	1472	ER-	PR-	אשקלון	ישראלית	נשואה	62
+GBSG2-0033	57	209	כן	לאחר גיל המעבר	1	1490	III	35	לא	1342	ER+	PR+	באר-שבע	ישראלית	גרושה	109
+GBSG2-0034	55	53	לא	לאחר גיל המעבר	2	26	I	25	לא	1349	ER+	PR+	חיפה	ישראלית	נשואה	84
+GBSG2-0035	34	118	לא	לפני גיל המעבר	5	103	II	15	כן	1162	ER+	PR+	טייבה	ישראלית	ידועה בציבור	32
+GBSG2-0036	58	18	כן	לאחר גיל המעבר	2	38	II	35	לא	1342	ER+	PR+	פתח-תקווה	ישראלית	נשואה	12
+GBSG2-0037	62	8	לא	לאחר גיל המעבר	12	0	II	22	כן	797	ER-	PR-	ירושלים	ישראלית	נשואה	58
+GBSG2-0038	64	86	לא	לאחר גיל המעבר	9	67	I	25	לא	1232	ER+	PR+	גבעתיים	ישראלית	נשואה	9
+GBSG2-0039	53	7	לא	לאחר גיל המעבר	3	13	II	23	לא	1230	ER-	PR+	בני-ברק	ישראלית	נשואה	10
+GBSG2-0040	53	175	לא	לאחר גיל המעבר	8	423	II	13	לא	1205	ER+	PR+	קריית-אונו	ישראלית	נשואה	7`;
+
+    // Parsing Patient Data
+    const patients = rawPatients.trim().split('\n').map(line => {
+      const p = line.split('\t');
+      return {
+        id: p[0], age: +p[1], er_fmol: +p[2],
+        hormone_tx: p[3], menopause: p[4],
+        nodes: +p[5], pr_fmol: +p[6],
+        grade: p[7], size: +p[8],
+        recurred: p[9], days: +p[10],
+        er: p[11], pr: p[12],
+        city: p[13] || '', citizenship: p[14] || '',
+        marital: p[15] || '', distance: +(p[16] || 0)
+      };
+    });
+
+    // CRITERIA ALGORITHMS
+    const CRITERIA_DEFS = [
+      {
+        section: 'קריטריוני הכללה פיזיולוגיים',
+        items: [
+          { id: 'age', label: 'גיל 18 ומעלה', hint: 'המטופלת בגיל בוגר המורשה להשתתפות', weight: 8, on: true,
+            test: (p, s) => p.age >= 18 ? 1 : 0 },
+          { id: 'er_match', label: 'התאמת סטטוס הורמונלי (ER/PR)', hint: 'חיובי למחקרי HR+ או שלילי כפול למחקרי TNBC', weight: 10, on: true,
+            test: (p, s) => {
+              if (s.matchType === 'tnbc') return (p.er === 'ER-' && p.pr === 'PR-') ? 1 : (p.er === 'ER-' || p.pr === 'PR-') ? 0.5 : 0;
+              if (['er_positive', 'er_positive_early', 'er_positive_post'].includes(s.matchType)) return p.er === 'ER+' ? 1 : 0;
+              if (s.matchType === 'postmeno') return 1;
+              return 0.5;
+            }
+          },
+          { id: 'menopause', label: 'סטטוס גיל המעבר (Menopause)', hint: 'לאחר גיל המעבר – רלוונטי לחלק מהטיפולים ההורמונליים', weight: 7, on: true,
+            test: (p, s) => {
+              if (['er_positive', 'er_positive_post', 'postmeno'].includes(s.matchType))
+                return p.menopause === 'לאחר גיל המעבר' ? 1 : 0.3;
+              return 0.7;
+            }
+          }
+        ]
+      },
+      {
+        section: 'נתוני פתולוגיית הגידול',
+        items: [
+          { id: 'grade', label: 'דרגת התמיינות הגידול (Grade)', hint: 'דרגת הגידול המיקרוסקופית I-III', weight: 6, on: true,
+            test: (p, s) => p.grade === 'I' ? 1 : p.grade === 'II' ? 0.65 : 0.3 },
+          { id: 'size', label: 'מימדי הגידול (Tumor Size)', hint: 'גודל הגידול במ"מ (קטן יותר = התאמה טובה יותר)', weight: 5, on: true,
+            test: (p, s) => p.size <= 20 ? 1 : p.size <= 35 ? 0.7 : p.size <= 50 ? 0.45 : 0.2 },
+          { id: 'nodes', label: 'מעורבות קשריות לימפה חיוביות', hint: 'מספר בלוטות לימפה נגועות', weight: 7, on: true,
+            test: (p, s) => {
+              if (s.matchType === 'er_positive_early') return p.nodes <= 1 ? 1 : p.nodes <= 3 ? 0.7 : p.nodes <= 6 ? 0.4 : 0.1;
+              return p.nodes <= 3 ? 1 : p.nodes <= 8 ? 0.7 : p.nodes <= 15 ? 0.45 : 0.2;
+            }
+          }
+        ]
+      },
+      {
+        section: 'היסטוריית טיפולים והישנות',
+        items: [
+          { id: 'hormone_tx', label: 'טיפול הורמונלי קודם', hint: 'האם המטופלת קיבלה בעבר טיפול אנדוקריני', weight: 5, on: true,
+            test: (p, s) => {
+              if (s.matchType === 'er_positive_early') return p.hormone_tx === 'כן' ? 0.8 : 1;
+              if (s.matchType === 'er_positive_post')  return p.hormone_tx === 'כן' ? 1 : 0.5;
+              return 0.7;
+            }
+          },
+          { id: 'recurred', label: 'סטטוס הישנות המחלה', hint: 'האם תועדה חזרה של הגידול', weight: 4, on: false,
+            test: (p, s) => {
+              if (['er_positive_early'].includes(s.matchType)) return p.recurred === 'לא' ? 1 : 0.4;
+              return p.recurred === 'לא' ? 0.8 : 0.6;
+            }
+          }
+        ]
+      }
+    ];
+
+    // DEEP CLONE Config
+    function cloneConfig() {
+      return CRITERIA_DEFS.map(sec => ({
+        section: sec.section,
+        items: sec.items.map(item => ({ ...item }))
+      }));
+    }
+    let critConfig = cloneConfig();
+
+    // MATCH SCORE CALCULATOR
+    function computeScore(patient, study) {
+      let weightedSum = 0, totalWeight = 0;
+      for (const sec of critConfig) {
+        for (const item of sec.items) {
+          if (!item.on) continue;
+          const w = item.weight;
+          const val = item.test(patient, study);
+          weightedSum += val * w;
+          totalWeight += w;
+        }
+      }
+      return totalWeight === 0 ? 0 : weightedSum / totalWeight;
+    }
+
+    // LOGISTIC FIT SCORE
+    function computeLogisticsScore(patient, study) {
+      let score = 0, total = 0;
+      const dist = patient.distance;
+      
+      let distScore = 0;
+      if (['er_positive_early', 'tnbc'].includes(study.matchType)) {
+        distScore = dist <= 20 ? 1 : dist <= 50 ? 0.75 : dist <= 80 ? 0.5 : dist <= 110 ? 0.25 : 0.1;
+      } else {
+        distScore = dist <= 30 ? 1 : dist <= 60 ? 0.8 : dist <= 100 ? 0.55 : dist <= 130 ? 0.3 : 0.15;
+      }
+      score += distScore * 4; total += 4;
+
+      const cit = patient.citizenship || '';
+      let citScore = 0;
+      if (cit.includes('ישראלית') && !cit.includes('זרה')) citScore = 1;
+      else if (cit.includes('כפולה')) citScore = 0.85;
+      else citScore = 0.5;
+      score += citScore * 3; total += 3;
+
+      const mar = patient.marital || '';
+      let marScore = 0;
+      if (mar === 'נשואה' || mar === 'ידועה בציבור') marScore = 1;
+      else if (mar === 'גרושה' || mar === 'אלמנה') marScore = 0.65;
+      else marScore = 0.5;
+      score += marScore * 3; total += 3;
+
+      return score / total;
+    }
+
+    function getMatchColor(score) {
+      if (score >= 0.70) return 'green';
+      if (score >= 0.40) return 'yellow';
+      return 'red';
+    }
+
+    function getLogisticsColor(score) {
+      if (score >= 0.70) return 'green';
+      if (score >= 0.40) return 'yellow';
+      return 'red';
+    }
+
+    // STATE VARIABLES
+    let filteredStudies = [...studies];
+    let selectedStudyId = null;
+    let selectedPatFilter = 'green';
+    let currentPatientsPage = 0;
+    const PAGE_SIZE = 50;
+    
+    const activeTypes = new Set();
+    const activeCenters = new Set();
+    const selectedForCompare = new Set();
+
+    // INTERACTIVE CHIPS LOGIC
+    function toggleChip(el, group) {
+      const val = el.dataset.val;
+      const targetSet = group === 'type' ? activeTypes : activeCenters;
+      
+      const activeClasses = group === 'type'
+        ? 'bg-clinical-600 text-white border-clinical-600 shadow-sm shadow-clinical-600/10'
+        : 'bg-amber-600 text-white border-amber-600 shadow-sm shadow-amber-600/10';
+
+      if (targetSet.has(val)) {
+        targetSet.delete(val);
+        el.className = "px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition";
+      } else {
+        targetSet.add(val);
+        el.className = `px-2.5 py-1 rounded-lg text-xs font-medium border text-white transition ${activeClasses}`;
+      }
+      filterStudies();
+    }
+
+    function clearFilters() {
+      activeTypes.clear();
+      activeCenters.clear();
+      document.querySelectorAll('#typeChips button, #centerChips button').forEach(el => {
+        el.className = "px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition";
+      });
+      document.getElementById('searchInput').value = "";
+      filterStudies();
+    }
+
+    function filterStudies() {
+      const query = document.getElementById('searchInput').value.toLowerCase();
+      filteredStudies = studies.filter(s => {
+        if (s.obsolete) return false;
+
+        const matchesQuery = !query || s.name.toLowerCase().includes(query) || s.nct.toLowerCase().includes(query) ||
+          s.indication.toLowerCase().includes(query) || s.criteria.some(c => c.toLowerCase().includes(query)) ||
+          s.tags.some(t => t.toLowerCase().includes(query));
+        
+        const matchesType = activeTypes.size === 0 || [...activeTypes].some(t =>
+          s.type === t || s.tags.some(tag => tag.includes(t)) || s.indication.includes(t)
+        );
+
+        const matchesCenter = activeCenters.size === 0 || [...activeCenters].some(c =>
+          s.centers.some(center => center.includes(c))
+        );
+
+        return matchesQuery && matchesType && matchesCenter;
+      });
+
+      renderStudyList();
+      
+      const filterCount = activeTypes.size + activeCenters.size;
+      const countLabel = filterCount > 0 ? ` (${filterCount} סינונים פעילים)` : '';
+      document.getElementById('countLine').textContent = `מציג ${filteredStudies.length} מתוך ${studies.filter(st => !st.obsolete).length} מחקרים פעילים${countLabel}`;
+    }
+
+    // RENDER STUDIES LIST
+    function renderStudyList() {
+      const container = document.getElementById('studyList');
+      if (filteredStudies.length === 0) {
+        container.innerHTML = `
+          <div class="p-8 text-center text-slate-400 text-xs">
+            לא נמצאו מחקרים מתאימים או פעילים.<br>נסה לאפס את הסינון.
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = filteredStudies.map((s, idx) => {
+        const isSelected = s.id === selectedStudyId;
+        const typeBadgeColor = s.type === 'ER+' ? 'bg-clinical-50 text-clinical-700 border-clinical-100' :
+                              s.type === 'TNBC' ? 'bg-rose-50 text-rose-700 border-rose-100' : 'bg-slate-100 text-slate-700 border-slate-200';
+        return `
+          <div onclick="selectStudy(${s.id})" 
+               class="p-4 cursor-pointer hover:bg-slate-50/80 transition flex items-start gap-3 border-r-4 border-transparent ${isSelected ? 'bg-clinical-50/50 !border-clinical-600' : ''}">
+            <span class="text-xs font-bold text-slate-400 mt-0.5">${idx + 1}</span>
+            <div class="space-y-1.5 flex-1">
+              <div class="text-xs font-semibold text-slate-900 line-clamp-2 leading-snug ${isSelected ? 'text-clinical-800 font-bold' : ''}">${s.name}</div>
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] px-1.5 py-0.5 rounded border ${typeBadgeColor}">${s.type === 'ER+' ? 'HR+/ER+' : s.type === 'TNBC' ? 'Triple Neg' : 'אחר'}</span>
+                <span class="text-[10px] font-mono text-slate-400">${s.nct}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ACTIONS FOR SINGLE STUDY
+    function selectStudy(id) {
+      const studyObj = studies.find(s => s.id === id);
+      if (!studyObj || studyObj.obsolete) {
+        selectedStudyId = null;
+        document.getElementById('emptyState').classList.remove('hidden');
+        document.getElementById('workspace').classList.add('hidden');
+        renderStudyList();
+        return;
+      }
+
+      selectedStudyId = id;
+      currentPatientsPage = 0;
+      clearCompareSelections();
+      renderStudyList();
+      
+      document.getElementById('emptyState').classList.add('hidden');
+      document.getElementById('workspace').classList.remove('hidden');
+
+      document.getElementById('workspaceStudyBadge').textContent = studyObj.type === 'ER+' ? 'HR+ / ER+' : studyObj.type === 'TNBC' ? 'Triple Negative' : 'אחר';
+      document.getElementById('workspaceNCT').textContent = studyObj.nct;
+      document.getElementById('workspaceCTLink').href = studyObj.link;
+      document.getElementById('workspaceTitle').textContent = studyObj.name;
+      document.getElementById('workspaceIndication').textContent = studyObj.indication;
+
+      document.getElementById('workspaceCriteriaList').innerHTML = studyObj.criteria.map(c => `
+        <li class="flex items-start gap-2">
+          <svg class="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" /></svg>
+          <span>${c}</span>
+        </li>
+      `).join('');
+
+      document.getElementById('workspaceCentersList').innerHTML = studyObj.centers.map(c => `
+        <span class="px-2.5 py-1 text-xs bg-slate-100 text-slate-800 rounded-lg border border-slate-200">${c}</span>
+      `).join('');
+
+      document.getElementById('workspaceLogisticsList').innerHTML = studyObj.logistics.map(l => `
+        <span class="px-2.5 py-1 text-xs bg-amber-50 text-amber-800 rounded-lg border border-amber-100">${l}</span>
+      `).join('');
+
+      updatePatientStats(studyObj);
+    }
+
+    // RENDER PATIENT MATCH STATISTICS
+    function updatePatientStats(study) {
+      const scoredPatients = patients.map(p => {
+        const cScore = computeScore(p, study);
+        const lScore = computeLogisticsScore(p, study);
+        return {
+          ...p,
+          score: cScore,
+          lscore: lScore,
+          color: getMatchColor(cScore),
+          lcolor: getLogisticsColor(lScore)
+        };
+      }).sort((a, b) => {
+        const order = { green: 0, yellow: 1, red: 2 };
+        if (order[a.color] !== order[b.color]) return order[a.color] - order[b.color];
+        return b.score - a.score;
+      });
+
+      const greenCount = scoredPatients.filter(p => p.color === 'green').length;
+      const yellowCount = scoredPatients.filter(p => p.color === 'yellow').length;
+      const redCount = scoredPatients.filter(p => p.color === 'red').length;
+
+      document.getElementById('countGreenBadge').textContent = greenCount;
+      document.getElementById('countYellowBadge').textContent = yellowCount;
+      document.getElementById('countRedBadge').textContent = redCount;
+
+      const total = greenCount + yellowCount + redCount;
+      const greenPct = total > 0 ? Math.round((greenCount / total) * 100) : 0;
+      document.getElementById('donutGreenArc').setAttribute('stroke-dasharray', `${greenPct}, 100`);
+      document.getElementById('greenPctText').textContent = `${greenPct}%`;
+      document.getElementById('greenCountText').textContent = `${greenCount} מטופלות`;
+
+      const visiblePatients = scoredPatients.filter(p => p.color === selectedPatFilter);
+      renderPatientsTable(visiblePatients, study);
+    }
+
+    function setPatFilter(color) {
+      selectedPatFilter = color;
+      currentPatientsPage = 0;
+      
+      ['green', 'yellow', 'red'].forEach(c => {
+        const btn = document.getElementById(`patFilter${c.charAt(0).toUpperCase() + c.slice(1)}`);
+        if (c === color) {
+          const borders = c === 'green' ? 'border-emerald-500 bg-emerald-50/40' : c === 'yellow' ? 'border-amber-500 bg-amber-50/40' : 'border-rose-500 bg-rose-50/40';
+          btn.className = `px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-2 border ${borders} shadow-sm transition`;
+        } else {
+          btn.className = `px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-2 border bg-white shadow-sm transition`;
+        }
+      });
+
+      const study = studies.find(s => s.id === selectedStudyId);
+      if(study) updatePatientStats(study);
+    }
+
+    // PAGINATED PATIENT LIST RENDERING
+    function renderPatientsTable(list, study) {
+      const tbody = document.getElementById('patientTableBody');
+      const tableEmpty = document.getElementById('patientTableEmpty');
+      const totalPages = Math.ceil(list.length / PAGE_SIZE);
+
+      if (list.length === 0) {
+        tbody.innerHTML = "";
+        tableEmpty.classList.remove('hidden');
+        document.getElementById('pagination').classList.add('hidden');
+        return;
+      }
+
+      tableEmpty.classList.add('hidden');
+      document.getElementById('pagination').classList.remove('hidden');
+
+      document.getElementById('pageText').textContent = `עמוד ${currentPatientsPage + 1} מתוך ${totalPages || 1} · (${list.length} מטופלות במקטע)`;
+      document.getElementById('btnPrevPage').disabled = currentPatientsPage === 0;
+      document.getElementById('btnNextPage').disabled = currentPatientsPage >= totalPages - 1;
+
+      const pageData = list.slice(currentPatientsPage * PAGE_SIZE, (currentPatientsPage + 1) * PAGE_SIZE);
+
+      tbody.innerHTML = pageData.map(p => {
+        const pct = Math.round(p.score * 100);
+        const lpct = Math.round(p.lscore * 100);
+        
+        const badgeTheme = p.color === 'green' ? 'bg-emerald-50 text-emerald-800' : p.color === 'yellow' ? 'bg-amber-50 text-amber-800' : 'bg-rose-50 text-rose-800';
+        const badgeText = p.color === 'green' ? 'התאמה מלאה' : p.color === 'yellow' ? 'התאמה חלקית' : 'חוסר התאמה';
+        const colorIndicator = p.color === 'green' ? 'bg-emerald-500' : p.color === 'yellow' ? 'bg-amber-500' : 'bg-rose-500';
+        
+        const lColorIndicator = p.lcolor === 'green' ? 'bg-clinical-600' : p.lcolor === 'yellow' ? 'bg-amber-600' : 'bg-rose-600';
+        const lColorText = p.lcolor === 'green' ? 'text-clinical-700' : p.lcolor === 'yellow' ? 'text-amber-700' : 'text-rose-700';
+
+        const isChecked = selectedForCompare.has(p.id) ? 'checked' : '';
+
+        return `
+          <tr class="hover:bg-slate-50/50 transition">
+            <td class="p-3 text-center">
+              <input type="checkbox" onchange="toggleCompareSelection('${p.id}')" ${isChecked} 
+                     class="w-4 h-4 text-clinical-600 border-slate-300 rounded focus:ring-clinical-600 cursor-pointer">
+            </td>
+            <td class="p-3">
+              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeTheme}">
+                <span class="w-1.5 h-1.5 rounded-full ${colorIndicator}"></span>
+                ${badgeText}
+              </span>
+            </td>
+            <td class="p-3 font-mono font-bold text-slate-500">${p.id}</td>
+            <td class="p-3 font-medium">${p.age}</td>
+            <td class="p-3">
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${p.er === 'ER+' ? 'bg-clinical-50 text-clinical-800' : 'bg-slate-100 text-slate-600'}">${p.er}</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${p.pr === 'PR+' ? 'bg-clinical-50 text-clinical-800' : 'bg-slate-100 text-slate-600'}">${p.pr}</span>
+            </td>
+            <td class="p-3 text-slate-500">${p.menopause === 'לאחר גיל המעבר' ? 'לאחר ג"מ' : 'לפני ג"מ'}</td>
+            <td class="p-3 font-semibold ${p.nodes > 3 ? 'text-rose-600' : 'text-slate-600'}">${p.nodes}</td>
+            <td class="p-3 font-semibold text-slate-600">${p.grade}</td>
+            <td class="p-3 font-semibold text-slate-600">${p.size} מ"מ</td>
+            <td class="p-3 text-slate-500">${p.distance} ק"מ</td>
+            
+            <td class="p-3">
+              <div class="flex items-center gap-2">
+                <div class="w-12 bg-slate-100 h-2 rounded overflow-hidden">
+                  <div class="h-full ${colorIndicator}" style="width: ${pct}%"></div>
+                </div>
+                <span class="font-extrabold text-slate-800">${pct}%</span>
+              </div>
+            </td>
+
+            <td class="p-3">
+              <div class="flex items-center gap-2">
+                <div class="w-12 bg-slate-100 h-2 rounded overflow-hidden">
+                  <div class="h-full ${lColorIndicator}" style="width: ${lpct}%"></div>
+                </div>
+                <span class="font-extrabold ${lColorText}">${lpct}%</span>
+              </div>
+            </td>
+
+            <td class="p-3 text-left">
+              <button onclick="analyzePatient('${p.id}')" class="px-2.5 py-1 text-[10px] font-extrabold bg-slate-950 text-white rounded-lg hover:bg-slate-850 transition flex items-center gap-1 shadow-sm">
+                <span>ניתוח מקרה</span>
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" /></svg>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function changePage(dir) {
+      currentPatientsPage += dir;
+      const study = studies.find(s => s.id === selectedStudyId);
+      if(study) updatePatientStats(study);
+    }
+
+    // NEW PATIENT MODAL MANIPULATION
+    function openNewPatientModal() {
+      document.getElementById('newPatientOverlay').classList.remove('hidden');
+      // Auto-calculate next serialized key identifier
+      const nextNum = patients.length + 1;
+      document.getElementById('newPatId').value = `GBSG2-${String(nextNum).padStart(4, '0')}`;
+    }
+
+    function closeNewPatientModal() {
+      document.getElementById('newPatientOverlay').classList.add('hidden');
+    }
+
+    function handleCreatePatient(event) {
+      event.preventDefault();
+
+      const id = document.getElementById('newPatId').value;
+      const age = parseInt(document.getElementById('newPatAge').value);
+      const er = document.getElementById('newPatEr').value;
+      const pr = document.getElementById('newPatPr').value;
+      const menopause = document.getElementById('newPatMenopause').value;
+      const nodes = parseInt(document.getElementById('newPatNodes').value);
+      const grade = document.getElementById('newPatGrade').value;
+      const size = parseInt(document.getElementById('newPatSize').value);
+      const city = document.getElementById('newPatCity').value || 'לא צוין';
+      const citizenship = document.getElementById('newPatCitizenship').value || 'ישראלית';
+      const marital = document.getElementById('newPatMarital').value;
+      const distance = parseInt(document.getElementById('newPatDistance').value);
+
+      // Prepend the custom manually inputted record directly to dataset
+      patients.unshift({
+        id, age, er_fmol: er === 'ER+' ? 75 : 0,
+        hormone_tx: 'לא', menopause, nodes, pr_fmol: pr === 'PR+' ? 60 : 0,
+        grade, size, recurred: 'לא', days: 0, er, pr, city, citizenship, marital, distance
+      });
+
+      document.getElementById('newPatientForm').reset();
+      closeNewPatientModal();
+
+      // Instantly refresh matching engine calculation if an active investigation is selected
+      const study = studies.find(s => s.id === selectedStudyId);
+      if (study) {
+        updatePatientStats(study);
+      } else {
+        alert(`המטופלת ${id} נוצרה והוזנה למערכת בהצלחה! בחר מחקר קליני ברשימה הימנית כדי לחשב עבורה אחוזי התאמה.`);
+      }
+    }
+
+    // COMPARE SELECTIONS MANAGEMENT
+    function toggleCompareSelection(patId) {
+      if (selectedForCompare.has(patId)) {
+        selectedForCompare.delete(patId);
+      } else {
+        if (selectedForCompare.size >= 2) {
+          const firstSelected = selectedForCompare.values().next().value;
+          selectedForCompare.delete(firstSelected);
+        }
+        selectedForCompare.add(patId);
+      }
+      
+      updateCompareBar();
+
+      const study = studies.find(s => s.id === selectedStudyId);
+      if(study) updatePatientStats(study);
+    }
+
+    function updateCompareBar() {
+      const bar = document.getElementById('floatingCompareBar');
+      const title = document.getElementById('compareBarTitle');
+      const sub = document.getElementById('compareBarSub');
+      const btn = document.getElementById('btnExecuteCompare');
+
+      if (selectedForCompare.size === 0) {
+        bar.classList.add('hidden');
+      } else {
+        bar.classList.remove('hidden');
+        if (selectedForCompare.size === 1) {
+          const arr = Array.from(selectedForCompare);
+          title.textContent = `נבחרה מטופלת אחת להשוואה (${arr[0]})`;
+          sub.textContent = `סמן מטופלת נוספת מהרשימה כדי לבצע השוואה ראש בראש.`;
+          btn.disabled = true;
+        } else if (selectedForCompare.size === 2) {
+          const arr = Array.from(selectedForCompare);
+          title.textContent = `מוכן להשוואה: ${arr[0]} מול ${arr[1]}`;
+          sub.textContent = `לחץ על "השווה כעת" לפתיחת הלוח ההשוואתי המלא.`;
+          btn.disabled = false;
+        }
+      }
+    }
+
+    function clearCompareSelections() {
+      selectedForCompare.clear();
+      updateCompareBar();
+      if (selectedStudyId) {
+        const study = studies.find(s => s.id === selectedStudyId);
+        if(study) updatePatientStats(study);
+      }
+    }
+
+    // OPEN COMPARISON MODAL FOR 2 SELECTED PATIENTS
+    function openCompareModal() {
+      const arr = Array.from(selectedForCompare);
+      if (arr.length !== 2) return;
+
+      const p1 = patients.find(x => x.id === arr[0]);
+      const p2 = patients.find(x => x.id === arr[1]);
+      const s = studies.find(x => x.id === selectedStudyId);
+
+      if (!p1 || !p2 || !s) return;
+
+      document.getElementById('compareModalSubtitle').textContent = `ניתוח השוואתי עבור מחקר קליני: ${s.name} (${s.nct})`;
+
+      document.getElementById('compPat1ID').textContent = p1.id;
+      document.getElementById('compPat1Age').textContent = `${p1.age} שנים`;
+      document.getElementById('compPat1Status').textContent = `${p1.er} / ${p1.pr}`;
+      document.getElementById('compPat1Meno').textContent = p1.menopause;
+      document.getElementById('compPat1City').textContent = `${p1.city} (${p1.distance} ק"מ)`;
+
+      document.getElementById('compPat2ID').textContent = p2.id;
+      document.getElementById('compPat2Age').textContent = `${p2.age} שנים`;
+      document.getElementById('compPat2Status').textContent = `${p2.er} / ${p2.pr}`;
+      document.getElementById('compPat2Meno').textContent = p2.menopause;
+      document.getElementById('compPat2City').textContent = `${p2.city} (${p2.distance} ק"מ)`;
+
+      const p1CScore = Math.round(computeScore(p1, s) * 100);
+      const p2CScore = Math.round(computeScore(p2, s) * 100);
+      const p1LScore = Math.round(computeLogisticsScore(p1, s) * 100);
+      const p2LScore = Math.round(computeLogisticsScore(p2, s) * 100);
+
+      document.getElementById('compScore1Name').textContent = p1.id;
+      document.getElementById('compScore2Name').textContent = p2.id;
+      document.getElementById('compScore1Bar').style.width = `${p1CScore}%`;
+      document.getElementById('compScore2Bar').style.width = `${p2CScore}%`;
+      document.getElementById('compScore1Pct').textContent = `${p1CScore}%`;
+      document.getElementById('compScore2Pct').textContent = `${p2CScore}%`;
+
+      document.getElementById('compLScore1Name').textContent = p1.id;
+      document.getElementById('compLScore2Name').textContent = p2.id;
+      document.getElementById('compLScore1Bar').style.width = `${p1LScore}%`;
+      document.getElementById('compLScore2Bar').style.width = `${p2LScore}%`;
+      document.getElementById('compLScore1Pct').textContent = `${p1LScore}%`;
+      document.getElementById('compLScore2Pct').textContent = `${p2LScore}%`;
+
+      let compareHTML = "";
+      for (const sec of critConfig) {
+        for (const item of sec.items) {
+          if (!item.on) continue;
+
+          const fit1 = item.test(p1, s);
+          const fit2 = item.test(p2, s);
+
+          const badge1 = fit1 === 1 
+            ? `<span class="px-2 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 rounded">מתאים (1.0)</span>`
+            : fit1 > 0 ? `<span class="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 rounded">חלקי (${fit1})</span>`
+            : `<span class="px-2 py-0.5 text-[10px] font-bold bg-rose-100 text-rose-800 rounded">פסול (0)</span>`;
+
+          const badge2 = fit2 === 1 
+            ? `<span class="px-2 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 rounded">מתאים (1.0)</span>`
+            : fit2 > 0 ? `<span class="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 rounded">חלקי (${fit2})</span>`
+            : `<span class="px-2 py-0.5 text-[10px] font-bold bg-rose-100 text-rose-800 rounded">פסול (0)</span>`;
+
+          let data1 = "", data2 = "";
+          if (item.id === 'age') { data1 = `${p1.age} שנים`; data2 = `${p2.age} שנים`; }
+          else if (item.id === 'er_match') { data1 = `${p1.er}/${p1.pr}`; data2 = `${p2.er}/${p2.pr}`; }
+          else if (item.id === 'menopause') { data1 = p1.menopause; data2 = p2.menopause; }
+          else if (item.id === 'grade') { data1 = `Grade ${p1.grade}`; data2 = `Grade ${p2.grade}`; }
+          else if (item.id === 'size') { data1 = `${p1.size} מ"מ`; data2 = `${p2.size} מ"מ`; }
+          else if (item.id === 'nodes') { data1 = `${p1.nodes} קשריות`; data2 = `${p2.nodes} קשריות`; }
+          else if (item.id === 'hormone_tx') { data1 = p1.hormone_tx; data2 = p2.hormone_tx; }
+          else if (item.id === 'recurred') { data1 = p1.recurred; data2 = p2.recurred; }
+
+          compareHTML += `
+            <div class="py-3 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs">
+              <div class="md:w-1/3">
+                <div class="font-bold text-slate-800 text-right">${item.label}</div>
+                <div class="text-slate-400 mt-0.5 text-right">${item.hint} (משקל: ${item.weight})</div>
+              </div>
+              <div class="flex-1 grid grid-cols-2 gap-4">
+                <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex items-center justify-between">
+                  <span class="font-semibold text-slate-700">${data1}</span>
+                  ${badge1}
+                </div>
+                <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex items-center justify-between">
+                  <span class="font-semibold text-slate-700">${data2}</span>
+                  ${badge2}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }
+      document.getElementById('compareCriteriaBreakdown').innerHTML = compareHTML;
+      document.getElementById('compareModalOverlay').classList.remove('hidden');
+    }
+
+    function closeCompareModal() {
+      document.getElementById('compareModalOverlay').classList.add('hidden');
+    }
+
+    // PATIENT STUDY CASE ANALYZER
+    function analyzePatient(patId) {
+      const p = patients.find(x => x.id === patId);
+      const s = studies.find(x => x.id === selectedStudyId);
+      if (!p || !s) {
+        alert('יש לבחור מחקר קליני ברשימה הימנית על מנת לבצע ניתוח מקרה קליני.');
+        return;
+      }
+
+      const cScore = computeScore(p, s);
+      const lScore = computeLogisticsScore(p, s);
+      const cColor = getMatchColor(cScore);
+
+      const badgeOverlay = document.getElementById('analyzerColorBadge');
+      const themeText = document.getElementById('analyzerMatchText');
+      
+      if (cColor === 'green') {
+        badgeOverlay.className = "w-10 h-10 rounded-xl flex items-center justify-center text-white bg-emerald-500 shadow-md";
+        badgeOverlay.innerHTML = "✓";
+        themeText.className = "text-[10px] px-2.5 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800";
+        themeText.textContent = "התאמה מלאה";
+      } else if (cColor === 'yellow') {
+        badgeOverlay.className = "w-10 h-10 rounded-xl flex items-center justify-center text-white bg-amber-500 shadow-md";
+        badgeOverlay.innerHTML = "!";
+        themeText.className = "text-[10px] px-2.5 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800";
+        themeText.textContent = "התאמה חלקית";
+      } else {
+        badgeOverlay.className = "w-10 h-10 rounded-xl flex items-center justify-center text-white bg-rose-500 shadow-md";
+        badgeOverlay.innerHTML = "✕";
+        themeText.className = "text-[10px] px-2.5 py-0.5 rounded-full font-bold bg-rose-100 text-rose-800";
+        themeText.textContent = "אי-התאמה";
+      }
+
+      document.getElementById('analyzerID').textContent = p.id;
+      document.getElementById('analyzerSummarySubText').textContent = `דוח התאמה אישי למחקר הקליני: ${s.name}`;
+
+      const clinicalPct = Math.round(cScore * 100);
+      const logisticsPct = Math.round(lScore * 100);
+      
+      document.getElementById('analyzerClinicalRing').setAttribute('stroke-dasharray', `${clinicalPct}, 100`);
+      document.getElementById('analyzerClinicalScoreText').textContent = `${clinicalPct}%`;
+      
+      document.getElementById('analyzerLogisticsRing').setAttribute('stroke-dasharray', `${logisticsPct}, 100`);
+      document.getElementById('analyzerLogisticsScoreText').textContent = `${logisticsPct}%`;
+
+      document.getElementById('analyzerProfileCity').textContent = p.city || 'לא צוין';
+      document.getElementById('analyzerProfileDistance').textContent = `${p.distance} ק"מ`;
+      document.getElementById('analyzerProfileMarital').textContent = p.marital;
+      document.getElementById('analyzerProfileAge').textContent = `${p.age} שנים`;
+      document.getElementById('analyzerProfileMeno').textContent = p.menopause;
+
+      let criteriaHTML = "";
+      for (const sec of critConfig) {
+        for (const item of sec.items) {
+          if (!item.on) continue;
+          const fitVal = item.test(p, s);
+          
+          let checkIcon = `<span class="text-rose-500 font-bold">✕</span>`;
+          let rowBg = "bg-rose-50/20 px-2 py-1.5 rounded-xl";
+          if (fitVal === 1) {
+            checkIcon = `<span class="text-emerald-500 font-bold">✓</span>`;
+            rowBg = "bg-emerald-50/20 px-2 py-1.5 rounded-xl";
+          } else if (fitVal > 0) {
+            checkIcon = `<span class="text-amber-500 font-bold">!</span>`;
+            rowBg = "bg-amber-50/20 px-2 py-1.5 rounded-xl";
+          }
+
+          let dataValueText = "";
+          if (item.id === 'age') dataValueText = `גיל המטופלת: ${p.age}`;
+          else if (item.id === 'er_match') dataValueText = `סטטוס פתולוגי: ${p.er} / ${p.pr}`;
+          else if (item.id === 'menopause') dataValueText = `מחזור: ${p.menopause}`;
+          else if (item.id === 'grade') dataValueText = `דיפרנציאציה: Grade ${p.grade}`;
+          else if (item.id === 'size') dataValueText = `מימדי גידול: ${p.size} מ"מ`;
+          else if (item.id === 'nodes') dataValueText = `בלוטות לימפה: ${p.nodes} חיוביות`;
+          else if (item.id === 'hormone_tx') dataValueText = `קיבלה טיפול הורמונלי: ${p.hormone_tx}`;
+          else if (item.id === 'recurred') dataValueText = `תיעוד הישנות: ${p.recurred}`;
+
+          criteriaHTML += `
+            <div class="py-2 flex items-start gap-3 justify-between text-xs border-b border-slate-50 last:border-0">
+              <div class="flex items-start gap-2">
+                <span class="w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0 shadow-sm mt-0.5">${checkIcon}</span>
+                <div>
+                  <div class="font-bold text-slate-800">${item.label}</div>
+                  <div class="text-slate-400 mt-0.5">${item.hint}</div>
+                </div>
+              </div>
+              <div class="text-left font-semibold">
+                <div class="text-slate-900">${dataValueText}</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">משקל: ${item.weight}/10</div>
+              </div>
+            </div>
+          `;
+        }
+      }
+      document.getElementById('analyzerClinicalCriteriaList').innerHTML = criteriaHTML;
+      document.getElementById('analyzerOverlay').classList.remove('hidden');
+    }
+
+    function closeAnalyzer() {
+      document.getElementById('analyzerOverlay').classList.add('hidden');
+    }
+
+    // ACTIVE STUDIES CONTROLLER LOGIC
+    function openActiveStudiesModal() {
+      renderActiveStudiesTable();
+      document.getElementById('activeStudiesOverlay').classList.remove('hidden');
+    }
+
+    function closeActiveStudiesModal() {
+      document.getElementById('activeStudiesOverlay').classList.add('hidden');
+    }
+
+    function switchMgmtTab(tabId) {
+      document.getElementById('mgmtTabList').classList.add('hidden');
+      document.getElementById('mgmtTabNew').classList.add('hidden');
+      document.getElementById('mgmtTabImport').classList.add('hidden');
+
+      document.querySelectorAll('[id^="tabBtn"]').forEach(btn => {
+        btn.className = "px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 transition";
+      });
+
+      if (tabId === 'list') {
+        document.getElementById('mgmtTabList').classList.remove('hidden');
+        document.getElementById('tabBtnList').className = "px-4 py-2 text-xs font-bold text-clinical-700 border-b-2 border-clinical-600 transition";
+        renderActiveStudiesTable();
+      } else if (tabId === 'new') {
+        document.getElementById('mgmtTabNew').classList.remove('hidden');
+        document.getElementById('tabBtnNew').className = "px-4 py-2 text-xs font-bold text-clinical-700 border-b-2 border-clinical-600 transition";
+      } else if (tabId === 'import') {
+        document.getElementById('mgmtTabImport').classList.remove('hidden');
+        document.getElementById('tabBtnImport').className = "px-4 py-2 text-xs font-bold text-clinical-700 border-b-2 border-clinical-600 transition flex items-center gap-1.5";
+      }
+    }
+
+    function renderActiveStudiesTable() {
+      const tbody = document.getElementById('mgmtStudiesTableBody');
+      tbody.innerHTML = studies.map(s => {
+        const isObsolete = s.obsolete === true;
+        const statusBadge = isObsolete 
+          ? `<span class="px-2.5 py-1 text-[10px] font-bold bg-rose-50 text-rose-700 rounded border border-rose-200">מיושן</span>`
+          : `<span class="px-2.5 py-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 rounded border border-emerald-200">פעיל במערכת</span>`;
+
+        const actionBtn = isObsolete
+          ? `<button onclick="toggleObsolete(${s.id})" class="px-3 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-lg text-xs font-bold border border-emerald-200 transition">שחזר</button>`
+          : `<button onclick="toggleObsolete(${s.id})" class="px-3 py-1 bg-rose-50 hover:bg-rose-100 text-rose-800 rounded-lg text-xs font-bold border border-rose-200 transition">הפוך למיושן</button>`;
+
+        const typeBadgeColor = s.type === 'ER+' ? 'bg-clinical-50 text-clinical-700 border-clinical-100' :
+                              s.type === 'TNBC' ? 'bg-rose-50 text-rose-700 border-rose-100' : 'bg-slate-100 text-slate-700 border-slate-200';
+
+        return `
+          <tr class="hover:bg-slate-50 transition ${isObsolete ? 'opacity-60 bg-slate-50/50' : ''}">
+            <td class="p-3 font-mono font-bold text-slate-400 text-right">${s.nct}</td>
+            <td class="p-3 font-bold text-slate-900 text-right">${s.name}</td>
+            <td class="p-3 text-right">
+              <span class="text-[10px] px-2 py-0.5 rounded border ${typeBadgeColor}">${s.type}</span>
+            </td>
+            <td class="p-3 text-right">${statusBadge}</td>
+            <td class="p-3 text-left">${actionBtn}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function toggleObsolete(studyId) {
+      const studyIndex = studies.findIndex(st => st.id === studyId);
+      if (studyIndex !== -1) {
+        studies[studyIndex].obsolete = !studies[studyIndex].obsolete;
+        
+        if (selectedStudyId === studyId && studies[studyIndex].obsolete) {
+          selectedStudyId = null;
+          document.getElementById('emptyState').classList.remove('hidden');
+          document.getElementById('workspace').classList.add('hidden');
+        }
+
+        renderActiveStudiesTable();
+        filterStudies();
+      }
+    }
+
+    function handleCreateStudy(event) {
+      event.preventDefault();
+
+      const name = document.getElementById('newStudyName').value;
+      const nct = document.getElementById('newStudyNct').value;
+      const type = document.getElementById('newStudyType').value;
+      const links = document.getElementById('newStudyLink').value || `https://clinicaltrials.gov/study/${nct}`;
+      const indication = document.getElementById('newStudyIndication').value;
+      
+      const criteria = document.getElementById('newStudyCriteria').value.split('\n').map(c => c.trim()).filter(c => c.length > 0);
+      const centers = document.getElementById('newStudyCenters').value.split('\n').map(c => c.trim()).filter(c => c.length > 0);
+      const logistics = document.getElementById('newStudyLogistics').value.split(',').map(l => l.trim()).filter(l => l.length > 0);
+
+      let matchType = 'er_positive';
+      if (type === 'TNBC') matchType = 'tnbc';
+      else if (type === 'other') matchType = 'postmeno';
+
+      const newId = studies.length > 0 ? Math.max(...studies.map(s => s.id)) + 1 : 1;
+
+      studies.push({ id: newId, name, nct, type, tags: [type, "חדש"], obsolete: false, indication, criteria, logistics, centers, link: links, matchType });
+      document.getElementById('newStudyForm').reset();
+      switchMgmtTab('list');
+      filterStudies();
+    }
+
+    function handleExternalFetch() {
+      const btn = document.getElementById('btnFetchExternal');
+      const loader = document.getElementById('fetchLoader');
+      const success = document.getElementById('fetchSuccess');
+
+      btn.classList.add('hidden');
+      loader.classList.remove('hidden');
+      success.classList.add('hidden');
+
+      setTimeout(() => {
+        const externalStudies = [
+          {
+            id: 101,
+            name: "DESTINY-Breast06 – טרסטוזומאב דרוקסטקאן (T-DXd) ב-HER2-Low",
+            nct: "NCT05629585",
+            type: "ER+",
+            tags: ["HR+/HER2-low", "גרורתי", "כימותרפיה קודמת"],
+            obsolete: false,
+            indication: "סרטן שד מתקדם או גרורתי HR+/HER2-low או HER2-Ultralow לאחר טיפול הורמונלי אחד לפחות",
+            criteria: ["גיל 18 ומעלה", "אישור היסטו-פתולוגי של HR+ וביטוי HER2-low או Ultralow", "התקדמות מחלה במהלך או לאחר טיפול הורמונלי ראשון או שני למחלה מתקדמת", "ללא קבלת טיפול כימותרפי קודם למחלה מתקדמת", "מצב תפקודי ECOG 0-1"],
+            logistics: ["מקום מגורים", "מרחק משיבא", "עומס ביקורים", "תופעות לוואי"],
+            centers: ["שיבא (ד\"ר עינב גל-ים)", "איכילוב (ד\"ר שלומית סטרולוב)"],
+            link: "https://clinicaltrials.gov/study/NCT05629585",
+            matchType: "er_positive_post"
+          }
+        ];
+
+        externalStudies.forEach(newStudy => {
+          if (!studies.some(s => s.nct === newStudy.nct)) studies.push(newStudy);
+        });
+
+        loader.classList.add('hidden');
+        success.classList.remove('hidden');
+        btn.classList.remove('hidden');
+        filterStudies();
+      }, 1200);
+    }
+
+    // WEIGHTS CONFIGURATION MODAL LOGIC
+    function openCriteriaModal() {
+      renderCriteriaModal();
+      document.getElementById('criteriaOverlay').classList.remove('hidden');
+    }
+
+    function closeCriteriaModal() {
+      document.getElementById('criteriaOverlay').classList.add('hidden');
+    }
+
+    function resetCriteria() {
+      critConfig = cloneConfig();
+      renderCriteriaModal();
+    }
+
+    function renderCriteriaModal() {
+      const container = document.getElementById('criteriaModalBody');
+      container.innerHTML = critConfig.map((sec, secIdx) => `
+        <div class="space-y-3">
+          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider text-right">${sec.section}</h4>
+          <div class="space-y-3 divide-y divide-slate-100">
+            ${sec.items.map((item, itemIdx) => `
+              <div class="pt-3 first:pt-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${item.on ? '' : 'opacity-50'}">
+                <div class="flex items-start gap-3">
+                  <input type="checkbox" id="chk-${secIdx}-${itemIdx}" ${item.on ? 'checked' : ''} 
+                         onchange="toggleCriterion(${secIdx}, ${itemIdx})" 
+                         class="w-4 h-4 text-clinical-600 border-slate-300 rounded focus:ring-clinical-600 mt-1">
+                  <div>
+                    <label for="chk-${secIdx}-${itemIdx}" class="font-bold text-sm text-slate-800 cursor-pointer block text-right">${item.label}</label>
+                    <p class="text-xs text-slate-400 mt-0.5 text-right">${item.hint}</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-3 shrink-0" style="direction: ltr;">
+                  <span id="weightVal-${secIdx}-${itemIdx}" class="w-6 text-center text-sm font-bold text-clinical-700">${item.weight}</span>
+                  <input type="range" min="1" max="10" step="1" value="${item.weight}" 
+                         oninput="updateWeightUI(${secIdx}, ${itemIdx}, this.value)" 
+                         ${item.on ? '' : 'disabled'}
+                         class="w-24 accent-clinical-600 cursor-pointer disabled:opacity-50">
+                  <span class="text-xs text-slate-400">:משקל</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('<hr class="border-slate-100">');
+    }
+
+    function toggleCriterion(secIdx, itemIdx) {
+      critConfig[secIdx].items[itemIdx].on = !critConfig[secIdx].items[itemIdx].on;
+      renderCriteriaModal();
+    }
+
+    function updateWeightUI(secIdx, itemIdx, val) {
+      critConfig[secIdx].items[itemIdx].weight = +val;
+      document.getElementById(`weightVal-${secIdx}-${itemIdx}`).textContent = val;
+    }
+
+    function applyCriteria() {
+      closeCriteriaModal();
+      if (selectedStudyId) {
+        currentPatientsPage = 0;
+        const study = studies.find(s => s.id === selectedStudyId);
+        if(study) updatePatientStats(study);
+      }
+    }
+
+    // EXPORT TRIAL DATA TO PDF (HTML Report format)
+    function exportToPDF() {
+      const study = selectedStudyId ? studies.find(s => s.id === selectedStudyId) : null;
+      const title = 'מערכת AMPT – דוח התאמה קליני';
+
+      const studyRows = filteredStudies.map((s, i) => `
+        <tr>
+          <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">${i + 1}</td>
+          <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold; color: #0f172a; text-align: right;">${s.name}</td>
+          <td style="padding: 8px; border: 1px solid #ddd; font-family: monospace; text-align: left;">${s.nct}</td>
+          <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">${s.type}</td>
+          <td style="padding: 8px; border: 1px solid #ddd; text-align: right;">${s.centers.join(', ')}</td>
+        </tr>`).join('');
+
+      const singleStudySummary = study ? `
+        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 20px; border-radius: 12px; margin-bottom: 24px; text-align: right;">
+          <h3 style="margin-top: 0; color: #0284c7; font-size: 16px;">פרטי המחקר הקליני הממוקד</h3>
+          <p style="font-size: 14px; font-weight: bold; margin-bottom: 4px;">${study.name}</p>
+          <p style="font-size: 12px; color: #64748b; margin-top: 0; font-family: monospace; direction: ltr; text-align: right;">NCT ID: ${study.nct} | ${study.link}</p>
+          <div style="font-size: 12px; line-height: 1.6; color: #334155;">
+            <strong>התוויה:</strong> ${study.indication}
+          </div>
+          <h4 style="font-size: 13px; margin: 12px 0 6px 0; color: #475569;">קריטריוני הכללה שנבחנו:</h4>
+          <ul style="font-size: 11px; margin: 0; padding-right: 16px; line-height: 1.5;">
+            ${study.criteria.map(c => `<li>${c}</li>`).join('')}
+          </ul>
+        </div>
+      ` : '';
+
+      const docHtml = `<!DOCTYPE html>
+        <html dir="rtl" lang="he">
+        <head>
+          <meta charset="UTF-8">
+          <title>${title}</title>
+          <style>
+            body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; direction: rtl; padding: 30px; color: #334155; }
+            h1 { font-size: 20px; color: #0f172a; margin-bottom: 5px; text-align: right; }
+            .meta { font-size: 11px; color: #64748b; margin-bottom: 20px; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; text-align: right; }
+            table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 15px; }
+            th { background-color: #f1f5f9; color: #1e293b; padding: 10px; text-align: right; font-weight: bold; border: 1px solid #cbd5e1; }
+            td { padding: 8px 10px; border: 1px solid #cbd5e1; vertical-align: top; }
+            .footer { margin-top: 40px; font-size: 10px; color: #94a3b8; text-align: center; }
+          </style>
+        </head>
+        <body>
+          <h1>AMPT – מחקרים קליניים והתאמת מטופלות</h1>
+          <div class="meta">מרכז מחקר הסרטן, שיבא · הופק אוטומטית ב- ${new Date().toLocaleDateString('he-IL')} · מאגר מטופלות פעיל</div>
+          
+          ${singleStudySummary}
+
+          <h3 style="text-align: right;">רשימת מחקרים בסינון הנוכחי (${filteredStudies.length} מתוך ${studies.length})</h3>
+          <table>
+            <thead>
+              <tr>
+                <th style="text-align: center; width: 40px;">#</th>
+                <th>שם המחקר</th>
+                <th style="text-align: left;">NCT ID</th>
+                <th style="text-align: center;">סוג</th>
+                <th>מרכזים רפואיים</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${studyRows}
+            </tbody>
+          </table>
+          <p class="footer">דוח זה מיוצר על ידי פלטפורמת AMPT matching engine. אין להשתמש בנתונים אלו באופן קליני ללא אישור והסכמה רפואית של צוות המרכז.</p>
+        </body>
+        </html>`;
+
+      const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `AMPT_Clinical_Report_${study ? study.nct : 'All'}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // INITIALIZATION
+    filterStudies();
+  </script>
+</body>
+</html>
